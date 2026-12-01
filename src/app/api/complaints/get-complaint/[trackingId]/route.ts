@@ -1,40 +1,50 @@
 import ConnectDbAsync from "@/lib/DbConnection";
 import Complaint from "@/models/complaint.model";
+import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 
-export const GET = async (
+const publicFields =
+  "name email complaint complaintType priority complaintStatus assignedTo registrationTime updatedAt";
+
+export async function GET(
   request: NextRequest,
   context: { params: Promise<{ trackingId: string }> }
-) => {
-  await ConnectDbAsync();
-
+) {
   try {
     const { trackingId } = await context.params;
-    const cleanId = trackingId.trim();
-    console.log(cleanId);
-    const registeredComplaint = await Complaint.findById(cleanId);
-    console.log(registeredComplaint);
-    if (!registeredComplaint) {
-      return NextResponse.json({
-        status: 404,
-        success: false,
-        message: "Complaint id dosen't matched"
-      });
+
+    if (!mongoose.Types.ObjectId.isValid(trackingId)) {
+      return NextResponse.json(
+        { success: false, message: "Complaint id does not match any record." },
+        { status: 404 }
+      );
     }
 
-    return NextResponse.json({
-      status: 200,
-      success: true,
-      message: "Complaint found successfully!",
-      registeredComplaint
-    });
-  } catch (error) {
-    console.error("Error fetching complaint:", error);
-    return NextResponse.json({
-      status: 500,
-      success: false,
-      message: "Error while fetching complaint",
-      error: (error as Error).message
-    });
+    await ConnectDbAsync();
+
+    const complaint = await Complaint.findById(trackingId)
+      .select(publicFields)
+      .lean();
+
+    if (!complaint) {
+      return NextResponse.json(
+        { success: false, message: "Complaint id does not match any record." },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Complaint found successfully.",
+        registeredComplaint: complaint
+      },
+      { status: 200 }
+    );
+  } catch {
+    return NextResponse.json(
+      { success: false, message: "Unable to load the complaint." },
+      { status: 500 }
+    );
   }
-};
+}

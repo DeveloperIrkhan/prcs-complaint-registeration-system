@@ -1,34 +1,30 @@
+import { getAuthUser } from "@/lib/auth";
+import { clearAuthCookies } from "@/lib/authCookies";
 import ConnectDbAsync from "@/lib/DbConnection";
 import User from "@/models/user.model";
 import { NextRequest, NextResponse } from "next/server";
 
-export const POST = async (request: NextRequest) => {
-  await ConnectDbAsync();
+export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { email } = body;
-    console.log("email", email);
-    await User.findByIdAndUpdate(email, {
-      $set: {
-        refreshToken: null,
-        isVerfied: false
-      }
-    });
+    const user = await getAuthUser(request, { allowPendingPassword: true });
+
+    if (user) {
+      await ConnectDbAsync();
+      await User.findByIdAndUpdate(user.id, { $unset: { refreshToken: "" } });
+    }
 
     const response = NextResponse.json({
       success: true,
-      status: 200,
-      message: "user logout successfully"
+      message: "Signed out successfully."
     });
-    response.cookies.set("accessToken", "");
-    response.cookies.set("loggedInUser", "");
-    response.cookies.set("refreshToken", "");
+
+    clearAuthCookies(response);
+
     return response;
   } catch {
-    return NextResponse.json({
-      status: 500,
-      success: false,
-      message: "Internal Server Error"
-    });
+    return NextResponse.json(
+      { success: false, message: "Unable to sign out right now." },
+      { status: 500 }
+    );
   }
-};
+}

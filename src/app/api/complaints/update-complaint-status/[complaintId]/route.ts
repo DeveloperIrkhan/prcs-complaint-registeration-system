@@ -1,45 +1,69 @@
+import { complaintStatus } from "@/enums/complaintStatus";
+import { forbidden, getAuthUser, unauthorized } from "@/lib/auth";
 import ConnectDbAsync from "@/lib/DbConnection";
 import Complaint from "@/models/complaint.model";
+import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 
-export const PUT = async (
-    request: NextRequest,
-    context: { params: Promise<{ complaintId: string }> }
-) => {
+export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ complaintId: string }> }
+) {
+  try {
+    const authUser = await getAuthUser(request);
+    if (!authUser) return unauthorized();
+
+    const { complaintId } = await context.params;
+
+    if (!mongoose.Types.ObjectId.isValid(complaintId)) {
+      return NextResponse.json(
+        { success: false, message: "Invalid complaint id." },
+        { status: 400 }
+      );
+    }
+
+    const { complaintStatus: nextStatus } = await request.json();
+
+    if (!Object.values(complaintStatus).includes(nextStatus)) {
+      return NextResponse.json(
+        { success: false, message: "Please select a valid status." },
+        { status: 400 }
+      );
+    }
+
     await ConnectDbAsync();
 
-    try {
-        const { complaintId } = await context.params;
-        const complaintsId = complaintId.trim();
-        const body = await request.json();
-        const { complaintStatus } = body;
-        console.log(complaintId, complaintStatus)
-        const registeredComplaint = await Complaint.findById(complaintsId);
-        if (!registeredComplaint) {
-            return NextResponse.json({
-                success: false,
-                message: "Complaint ID doesn't match",
-            }, { status: 404 });
-        }
+    const complaint = await Complaint.findById(complaintId);
 
-        const updateComplaint = await Complaint.findByIdAndUpdate(
-            complaintsId,
-            { complaintStatus: complaintStatus },
-            { new: true }
-        );
-        return NextResponse.json({
-            success: true,
-            message: "Complaint updated successfully!",
-            complaint: updateComplaint
-        }, { status: 200 });
-    } catch (error) {
-        console.error("Error fetching complaint:", error);
-        return NextResponse.json({
-            success: false,
-            message: "Error while fetching complaint",
-            error: (error as Error).message
-        }, {
-            status: 500,
-        });
+    if (!complaint) {
+      return NextResponse.json(
+        { success: false, message: "Complaint not found." },
+        { status: 404 }
+      );
     }
-};
+
+    const isOwner = complaint.assignedTo?.toString() === authUser.id;
+
+    if (authUser.role !== "admin" && !isOwner) {
+      return forbidden();
+    }
+
+    complaint.complaintStatus = nextStatus;
+    complaint.completionTime =
+      nextStatus === complaintStatus.resolved || nextStatus === complaintStatus.closed
+        ? new Date()
+        : null;
+
+    await complaint.save();
+
+    return NextResponse.json(
+      { success: true, message: "Complaint status updated.", complaint },
+      { status: 200 }
+    );
+  } catch {
+    return NextResponse.json(
+      { success: false, message: "Unable to update the complaint status." },
+      { status: 500 }
+    );
+  }
+}

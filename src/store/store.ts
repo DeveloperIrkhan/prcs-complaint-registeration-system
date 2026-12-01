@@ -1,15 +1,15 @@
 import { userApi } from "@/features/UserAPI";
-import { createComplaintsAPI } from "../features/ComplaijntAPI";
+import { complaintsApi } from "@/features/complaintApi";
 import { configureStore } from "@reduxjs/toolkit";
 
 export const store = configureStore({
   reducer: {
-    [createComplaintsAPI.reducerPath]: createComplaintsAPI.reducer,
+    [complaintsApi.reducerPath]: complaintsApi.reducer,
     [userApi.reducerPath]: userApi.reducer
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware()
-      .concat(createComplaintsAPI.middleware)
+      .concat(complaintsApi.middleware)
       .concat(userApi.middleware)
 });
 

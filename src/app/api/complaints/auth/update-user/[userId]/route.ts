@@ -1,55 +1,67 @@
+import { forbidden, getAuthUser, unauthorized } from "@/lib/auth";
 import ConnectDbAsync from "@/lib/DbConnection";
 import User from "@/models/user.model";
+import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 
-export const PUT = async (
+export async function PUT(
   request: NextRequest,
   context: { params: Promise<{ userId: string }> }
-) => {
-  await ConnectDbAsync();
-
+) {
   try {
+    const authUser = await getAuthUser(request);
+    if (!authUser) return unauthorized();
+    if (authUser.role !== "admin") return forbidden();
+
     const { userId } = await context.params;
-    const body = await request.json();
-    const { isActive } = body;
-    console.log("response", userId, isActive);
-    const userFound = await User.findById(userId);
-    if (!userFound) {
+
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Complaint ID doesn't match",
-        },
+        { success: false, message: "Invalid user id." },
+        { status: 400 }
+      );
+    }
+
+    const { isActive } = await request.json();
+
+    if (typeof isActive !== "boolean") {
+      return NextResponse.json(
+        { success: false, message: "Invalid account status." },
+        { status: 400 }
+      );
+    }
+
+    if (authUser.id === userId && !isActive) {
+      return NextResponse.json(
+        { success: false, message: "You cannot deactivate your own account." },
+        { status: 400 }
+      );
+    }
+
+    await ConnectDbAsync();
+
+    const user = await User.findByIdAndUpdate(userId, { isActive }, { new: true });
+
+    if (!user) {
+      return NextResponse.json(
+        { success: false, message: "User not found." },
         { status: 404 }
       );
     }
 
-    const user = await User.findByIdAndUpdate(
-      userId,
-      { isActive: isActive },
-      { new: true }
-    );
-    const message = user.isActive
-      ? "User activated successfully"
-      : "User deactivated successfully";
     return NextResponse.json(
       {
         success: true,
-        message: message,
+        message: user.isActive
+          ? "User activated successfully."
+          : "User deactivated successfully."
       },
       { status: 200 }
     );
-  } catch (error) {
-    console.error("Error while updating user:", error);
+  } catch {
     return NextResponse.json(
-      {
-        success: false,
-        message: "Error while updating user",
-        error: (error as Error).message,
-      },
-      {
-        status: 500,
-      }
+      { success: false, message: "Unable to update the user." },
+      { status: 500 }
     );
   }
-};
+}

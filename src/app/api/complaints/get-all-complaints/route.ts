@@ -1,37 +1,28 @@
+import { getAuthUser, unauthorized } from "@/lib/auth";
 import ConnectDbAsync from "@/lib/DbConnection";
 import Complaint from "@/models/complaint.model";
-import { NextResponse, NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
-export const GET = async (request: NextRequest) => {
-  await ConnectDbAsync();
-
+export async function GET(request: NextRequest) {
   try {
-    const complaints = await Complaint.find({});
-    if (!complaints) {
-      return NextResponse.json(
-        {
-          message: "no complaint found",
-          success: true
-        },
-        { status: 200 }
-      );
-    }
+    const authUser = await getAuthUser(request);
+    if (!authUser) return unauthorized();
+
+    await ConnectDbAsync();
+
+    const filter =
+      authUser.role === "admin" ? {} : { assignedTo: authUser.id };
+
+    const complaints = await Complaint.find(filter).sort({ createdAt: -1 }).lean();
+
     return NextResponse.json(
-      {
-        success: true,
-        complaints,
-        message: "complaints fetched successfully!"
-      },
+      { success: true, complaints, message: "Complaints fetched successfully." },
       { status: 200 }
     );
-  } catch (error) {
-    console.log(error);
+  } catch {
     return NextResponse.json(
-      {
-        message: "error while fetching all complainsts",
-        success: false
-      },
-      { status: 400 }
+      { success: false, message: "Unable to load complaints." },
+      { status: 500 }
     );
   }
-};
+}

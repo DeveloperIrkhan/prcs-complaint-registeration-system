@@ -1,141 +1,123 @@
 "use client";
-import React, { useState } from "react";
-import { motion } from "framer-motion";
-import { IoClose } from "react-icons/io5";
-import Image from "next/image";
-import CollapsibleButton from "./CollapsibleButton";
-import Link from "next/link";
-import { Menu } from "lucide-react";
 import { images } from "@/app/Images";
+import { cn } from "@/lib/utils";
+import { LayoutDashboard, Menu, X } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import React, { useState } from "react";
+import CollapsibleButton from "./CollapsibleButton";
 import Icon from "./Icon";
+
+const Brand = () => (
+  <Link href="/dashboard" className="flex items-center gap-2 px-4 py-3">
+    <Image
+      src={images.Logo}
+      width={48}
+      height={48}
+      alt="IHRA logo"
+      className="h-12 w-12 object-contain"
+    />
+    <div>
+      <p className="text-lg font-bold tracking-wide text-green-800">IHRA</p>
+      <p className="text-[10px] uppercase tracking-[0.2em] text-gray-500">
+        Complaint portal
+      </p>
+    </div>
+  </Link>
+);
+
 const SideBarComponent = () => {
-  const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const pathname = usePathname();
+  const isTechnician = pathname.startsWith("/user-dashboard");
+
+  const linkClass =
+    "flex h-14 items-center gap-3 px-4 text-sm text-gray-700 transition hover:bg-green-100";
+
+  const linkClassFor = (href: string) =>
+    cn(
+      linkClass,
+      pathname === href && "bg-green-50 font-semibold text-green-800"
+    );
+
+  const navigation = isTechnician ? (
+    <nav className="p-2">
+      <Link href="/user-dashboard" className={linkClassFor("/user-dashboard")}>
+        <Icon iconName={images.complainticon} /> My assigned complaints
+      </Link>
+    </nav>
+  ) : (
+    <nav>
+      <Link href="/dashboard" className={linkClassFor("/dashboard")}>
+        <LayoutDashboard size={20} className="text-green-800" /> Dashboard
+      </Link>
+
+      <CollapsibleButton title="Complaints">
+        <Link
+          href="/dashboard/manage-complaints"
+          className={linkClassFor("/dashboard/manage-complaints")}
+        >
+          <Icon iconName={images.complainticon} /> All complaints
+        </Link>
+      </CollapsibleButton>
+
+      <CollapsibleButton title="Team">
+        <Link
+          href="/dashboard/users/list-all-users"
+          className={linkClassFor("/dashboard/users/list-all-users")}
+        >
+          <Icon iconName={images.addnewicon} /> All members
+        </Link>
+      </CollapsibleButton>
+    </nav>
+  );
+
   return (
     <>
-      {/* ==================== MOBILE SIDEBAR ==================== */}
-      <div className="block md:hidden">
-        <motion.div
-          initial={{ x: -250 }}
-          animate={{ x: isOpen ? 0 : -260 }}
-          transition={{ type: "spring", stiffness: 100 }}
-          className="fixed md:static top-0 left-0 h-full w-64 
-          bg-gray-100 z-50 shadow-lg md:shadow-none"
+      <div className="md:hidden">
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          aria-label="Open menu"
+          className="fixed left-4 top-4 z-40 rounded-full border border-gray-200 bg-white p-2 shadow-md"
         >
-          <header
-            className="bg-bg-Neutral-color 
-          flex justify-around items-center"
-          >
-            <div className="flex items-center gap-3">
-              <Link href="/dashboard">
-                <Image
-                  src={images.Logo}
-                  height={75}
-                  className="p-2"
-                  width={75}
-                  alt="logo"
-                />
-              </Link>
-              <h2 className="flex uppercase text-lg font-bold font-Jost text-main-brand-color tracking-[5px]">
-                Menu
-              </h2>
-            </div>
-            <button className="md:hidden" onClick={() => setIsOpen(false)}>
-              <IoClose className="w-6 h-6 text-gray-600" />
-            </button>
-          </header>
-          <div className="m-0 p-0">
-            <CollapsibleButton title="Manage Complaints">
-              <Link
-                href="/dashboard/manage-complaints"
-                className="flex items-center h-16 gap-3 px-4 py-2 hover:bg-red-300"
-              >
-                <Icon iconName={images.complainticon} /> Show All Complaints
-              </Link>
-            </CollapsibleButton>
-            <CollapsibleButton title="Manage Team">
-              <Link
-                href="/dashboard/users/list-all-users"
-                className="flex items-center h-16 gap-3 px-4 py-2 hover:bg-red-300"
-              >
-                <Icon iconName={images.addnewicon} /> List All Members
-              </Link>
-              <Link
-                href="/dashboard/users/edit-users"
-                className="flex items-center h-16 gap-3 px-4 py-2 hover:bg-red-300"
-              >
-                <Icon iconName={images.complainticon} /> Edit Member
-              </Link>
-            </CollapsibleButton>
-          </div>
-        </motion.div>
+          <Menu className="h-5 w-5 text-gray-700" />
+        </button>
 
         {isOpen && (
           <div
-            className="fixed inset-0 bg-black/40 z-40 md:hidden"
+            className="fixed inset-0 z-40 bg-black/40"
             onClick={() => setIsOpen(false)}
           />
         )}
-        <button
-          className="md:hidden absolute top-6 left-6 bg-white hover:shadow-xl rounded-full p-2 shadow-md"
-          onClick={() => setIsOpen(true)}
+
+        <aside
+          className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-xl transition-transform duration-300 ${
+            isOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
         >
-          <Menu className={`${!isOpen ? "w-6 h-6" : "hidden"}`} />
-        </button>
-      </div>
-
-      {/* ==================== DESKTOP SIDEBAR ==================== */}
-      <div className="hidden md:block min-w-72">
-        <header className="bg-white border-b p-1 shadow-md flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <Link href="/dashboard">
-              <Image
-                src={images.Logo}
-                height={75}
-                className="p-2"
-                width={75}
-                alt="logo"
-              />
-            </Link>
-            <h2
-              className="hidden md:flex text-xl 
-             text-main-brand-color
-             my-2 md:my-3 font-bold font-mona-sans 
-             tracking-wider text-red capitalize text-[15px] md:text-2xl
-             "
+          <div className="flex items-center justify-between border-b pr-3">
+            <Brand />
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              aria-label="Close menu"
+              className="rounded-full p-1 text-gray-600 hover:bg-gray-100"
             >
-              PRCS
-            </h2>
+              <X className="h-5 w-5" />
+            </button>
           </div>
-          <button className="md:hidden" onClick={() => setIsOpen(false)}>
-            <IoClose className="w-6 h-6" />
-          </button>
-        </header>
-
-        <div className="">
-          <CollapsibleButton title="Manage Complaints">
-            <Link
-              href="/dashboard/manage-complaints"
-              className="flex items-center h-16 gap-3 px-4 py-2 hover:bg-red-300"
-            >
-              <Icon iconName={images.complainticon} /> Show All Complaints
-            </Link>
-          </CollapsibleButton>
-          <CollapsibleButton title="Manage Team">
-            <Link
-              href="/dashboard/users/list-all-users"
-              className="flex items-center h-16 gap-3 px-4 py-2 hover:bg-red-300"
-            >
-              <Icon iconName={images.addnewicon} /> List All Members
-            </Link>
-            <Link
-              href="/dashboard/users/edit-users"
-              className="flex items-center h-16 gap-3 px-4 py-2 hover:bg-red-300"
-            >
-              <Icon iconName={images.complainticon} /> Edit Member
-            </Link>
-          </CollapsibleButton>
-        </div>
+          <div onClick={() => setIsOpen(false)}>{navigation}</div>
+        </aside>
       </div>
+
+      <aside className="hidden w-64 shrink-0 border-r border-gray-200 bg-white md:block">
+        <div className="border-b">
+          <Brand />
+        </div>
+        {navigation}
+      </aside>
     </>
   );
 };

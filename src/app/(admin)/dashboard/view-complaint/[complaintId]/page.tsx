@@ -1,11 +1,7 @@
 "use client";
-
-import { useComplaintStore } from "@/features/store";
-import { IComplaint, IMessages } from "@/interfaces/interfaces";
-import { complaintPriority } from "@/enums/complaintPriority";
-import { complaintStatus } from "@/enums/complaintStatus";
-import { useParams } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import Conversation from "@/components/Admin/Conversation";
+import Spinner from "@/components/Spinner/Spinner";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
@@ -15,177 +11,165 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { toast } from "react-toastify";
-import { useUserStore } from "@/features/UserStore";
-import Spinner from "@/components/Spinner/Spinner";
+import { complaintPriority } from "@/enums/complaintPriority";
+import { complaintStatus } from "@/enums/complaintStatus";
 import {
   useGetAllMessagesQuery,
   useSendMessageMutation,
   useUpdateComplaintMutation
-} from "@/features/ComplaijntAPI";
-import { SenderType } from "@/enums/SenderType";
+} from "@/features/complaintApi";
+import { useComplaintStore } from "@/features/store";
+import { useUserStore } from "@/features/UserStore";
 import { Send } from "lucide-react";
-import axios from "axios";
-import Conversation from "@/components/Admin/Conversation";
+import { useParams } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 
 const Page = () => {
   const params = useParams();
-  const Id = params?.complaintId as string;
+  const complaintId = params?.complaintId as string;
   const { complaints } = useComplaintStore();
   const { users } = useUserStore();
-  const [singleComplaint, setSingleComplaint] = useState<IComplaint | null>(
-    null
-  );
+
+  const singleComplaint =
+    complaints.find((item) => item._id === complaintId) ?? null;
+
   const [status, setStatus] = useState<complaintStatus | "">("");
   const [priority, setPriority] = useState<complaintPriority | "">("");
-  const [assignedTo, setAssignedTo] = useState<string>("");
-  const [inputComment, setInputComment] = useState<string>("");
-  const [messages, setMessages] = useState<IMessages | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [complaintId, setCompalintId] = useState("");
+  const [assignedTo, setAssignedTo] = useState("");
+  const [inputComment, setInputComment] = useState("");
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+
   const [updateComplaint] = useUpdateComplaintMutation();
   const [sendMessage] = useSendMessageMutation();
-  const { data, isFetching } = useGetAllMessagesQuery({
-    complaintId: Id
-  });
+  const { data: messagesData, isFetching: isMessagesFetching } =
+    useGetAllMessagesQuery(
+      { complaintId },
+      { skip: !complaintId }
+    );
+
   useEffect(() => {
-    if (complaints.length > 0 && Id) {
-      const found = complaints.find((item) => item._id === Id);
-      // const foundMessages = messages.find((item)=? Item._id === Id)
-      if (found) {
-        setCompalintId(found._id);
-        setSingleComplaint(found);
-        setStatus(found.complaintStatus ?? "");
-        setPriority(found.priority ?? "");
-        setAssignedTo(found.assignedTo ?? "");
-        // setMessages(found.foundMessages ?? []);
-      }
-    }
-  }, [complaints, Id]);
-  useEffect(() => {
-    if (data?.conversation) {
-      setMessages(data?.conversation);
-    }
-  }, [data]);
-  const handleSend = async (complaintId: string) => {
-    setIsLoading(true);
-    if (!inputComment.trim()) return;
+    if (!singleComplaint) return;
+    setStatus(singleComplaint.complaintStatus ?? "");
+    setPriority(singleComplaint.priority ?? "");
+    setAssignedTo(singleComplaint.assignedTo ?? "");
+  }, [singleComplaint]);
+
+  const handleSend = async () => {
+    if (!singleComplaint || !inputComment.trim()) return;
+
+    setIsSending(true);
+
     try {
       const response = await sendMessage({
-        complaintId,
-        message: inputComment,
-        sender: SenderType.isAdmin
+        complaintId: singleComplaint._id,
+        message: inputComment.trim()
       }).unwrap();
-      console.log(response);
-      setMessages(response?.conversation ?? null);
-      toast.success(response.message);
-    } catch (error) {
-      console.error("Error sending message:", error);
-    } finally {
-      setIsLoading(false);
+
+      toast.success(response.message ?? "Message sent.");
       setInputComment("");
+    } catch {
+      toast.error("Could not send the message. Please try again.");
+    } finally {
+      setIsSending(false);
     }
   };
 
-  useEffect(() => {
-    // console.log("users from store updated:", users);
-  }, [users]);
-
   const handleUpdate = async () => {
     if (!singleComplaint) return;
-    setIsLoading(true);
+
+    setIsUpdating(true);
 
     try {
-      console.log("sending data", complaintId, priority, assignedTo);
-      var response = await updateComplaint({
-        complaintId,
-        priority,
+      const response = await updateComplaint({
+        complaintId: singleComplaint._id,
+        priority: (priority || complaintPriority.low) as complaintPriority,
         assignedTo
       }).unwrap();
 
-      if (response?.success) {
+      if (response.success) {
         toast.success(response.message, { autoClose: 2000 });
-        const upatedComplaint: IComplaint = response.complaint;
-        setPriority(upatedComplaint.priority ?? complaintPriority.low);
-        setAssignedTo(upatedComplaint.assignedTo ?? "");
+        setPriority(response.complaint.priority ?? complaintPriority.low);
+        setAssignedTo(response.complaint.assignedTo ?? "");
       } else {
         toast.error(response.message, { autoClose: 2000 });
       }
-    } catch (error) {
-      console.error("Update error:", error);
-      toast.error("Something went wrong while updating");
+    } catch {
+      toast.error("Could not update the complaint. Please try again.");
     } finally {
-      setIsLoading(false);
+      setIsUpdating(false);
     }
   };
 
   if (!singleComplaint) {
     return (
-      <p className="text-center text-gray-500 mt-10">
-        No complaint found with ID: {Id}
+      <p className="mt-10 text-center text-gray-500">
+        No complaint found with this ID.
       </p>
     );
   }
-  const dateTime = new Date(singleComplaint.registrationTime).toDateString();
-  const time = new Date(singleComplaint.registrationTime).toTimeString();
+
+  const registeredAt = new Date(singleComplaint.registrationTime);
+  const canSend = inputComment.trim().length > 0 && !isSending;
+
   return (
-    <div className="max-w-3xl mx-auto mt-10">
-      {isLoading && <Spinner />}
-      <Card className="shadow-md border border-gray-200 rounded-2xl">
+    <div className="mx-auto mt-6 max-w-3xl pb-10">
+      {(isUpdating || isSending) && <Spinner />}
+
+      <Card className="rounded-2xl border border-gray-200 shadow-sm">
         <CardHeader>
-          <CardTitle className="text-xl font-semibold text-gray-800">
+          <CardTitle className="text-xl font-semibold text-green-800">
             Complaint Details
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="space-y-4">
-          <div className="bg-gray-100 rounded-md shadow-lg p-2 w-full">
-            <p className="text-gray-600 font-medium text-lg">
-              User Information
+        <CardContent className="space-y-5">
+          <div className="w-full rounded-xl border border-gray-200 bg-gray-50 p-4">
+            <p className="text-sm font-semibold uppercase tracking-wide text-green-800">
+              Applicant
             </p>
-            <div className="flex flex-col md:flex-row gap-3 justify-around w-full mt-3">
+            <div className="mt-3 flex flex-col gap-3 md:flex-row md:justify-between">
               <div>
-                <Label className="text-gray-600">Name of Applicant</Label>
+                <Label className="text-gray-600">Name</Label>
                 <p className="font-medium">
-                  {singleComplaint.name || "No Name provided"}
+                  {singleComplaint.name || "Not provided"}
                 </p>
               </div>
-
               <div>
                 <Label className="text-gray-600">Department</Label>
                 <p className="text-gray-700">
-                  {singleComplaint.department || "No Department available"}
+                  {singleComplaint.department || "Not provided"}
                 </p>
               </div>
               <div>
                 <Label className="text-gray-600">Designation</Label>
                 <p className="text-gray-700">
-                  {singleComplaint.designation || "No Designation available"}
+                  {singleComplaint.designation || "Not provided"}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="bg-gray-100 rounded-md shadow-lg p-2 w-full">
-            <p className="text-gray-600 font-medium text-lg">
-              Complaint Information
+          <div className="w-full rounded-xl border border-gray-200 bg-gray-50 p-4">
+            <p className="text-sm font-semibold uppercase tracking-wide text-green-800">
+              Complaint
             </p>
-            <div className="flex md:flex-row flex-col gap-3 justify-around w-full mt-3">
-              <div className="w-1/3">
-                <Label className="text-gray-600">Complaint ID</Label>
-                <p className="font-medium">{singleComplaint._id}</p>
-              </div>
 
-              <div className="w-2/3">
+            <div className="mt-3 flex flex-col gap-3 md:flex-row">
+              <div className="md:w-1/3">
+                <Label className="text-gray-600">Complaint ID</Label>
+                <p className="break-all font-medium">{singleComplaint._id}</p>
+              </div>
+              <div className="md:w-2/3">
                 <Label className="text-gray-600">Description</Label>
                 <p className="text-gray-700">
-                  {singleComplaint.complaint || "No description available"}
+                  {singleComplaint.complaint || "No description provided"}
                 </p>
               </div>
             </div>
 
-            <div className="grid md:grid-cols-2 mt-4 gap-4">
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
               <div>
                 <Label className="my-2">Status</Label>
                 <Select
@@ -193,13 +177,13 @@ const Page = () => {
                   disabled
                   onValueChange={(value: complaintStatus) => setStatus(value)}
                 >
-                  <SelectTrigger className="w-full bg-white mt-1">
+                  <SelectTrigger className="mt-1 w-full bg-white">
                     <SelectValue placeholder="Select status" />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.values(complaintStatus).map((statusOption) => (
-                      <SelectItem key={statusOption} value={statusOption}>
-                        {statusOption.replace("_", " ")}
+                    {Object.values(complaintStatus).map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {option.replace("_", " ")}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -214,13 +198,13 @@ const Page = () => {
                     setPriority(value)
                   }
                 >
-                  <SelectTrigger className="w-full bg-white border mt-1">
+                  <SelectTrigger className="mt-1 w-full border bg-white">
                     <SelectValue placeholder="Select priority" />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.values(complaintPriority).map((priorityOption) => (
-                      <SelectItem key={priorityOption} value={priorityOption}>
-                        {priorityOption}
+                    {Object.values(complaintPriority).map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {option}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -228,21 +212,21 @@ const Page = () => {
               </div>
 
               <div>
-                <Label className="my-2">Task Assign To</Label>
+                <Label className="my-2">Assign to</Label>
                 <Select
                   value={assignedTo}
                   onValueChange={(value) => setAssignedTo(value)}
                 >
-                  <SelectTrigger className="w-full bg-white border mt-1">
-                    <SelectValue placeholder="Select team member" />
+                  <SelectTrigger className="mt-1 w-full border bg-white">
+                    <SelectValue placeholder="Select a team member" />
                   </SelectTrigger>
                   <SelectContent>
-                    {users.map((item) => (
+                    {users.map((user) => (
                       <SelectItem
-                        key={item._id ?? item.name}
-                        value={item._id ?? ""}
+                        key={user._id ?? user.name}
+                        value={user._id ?? ""}
                       >
-                        {item.name}
+                        {user.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -250,55 +234,62 @@ const Page = () => {
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-xl shadow-md w-full max-w-2xl mx-auto p-4 flex flex-col">
-            {/* Header */}
-            <div className="pb-2 mb-3">
-              <p className="text-xl font-semibold text-gray-800">Messages</p>
+
+          <div className="flex w-full flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <p className="text-lg font-semibold text-green-800">Messages</p>
+
+            <div className="mt-2">
+              {isMessagesFetching ? (
+                <p className="py-6 text-center text-sm text-gray-500">
+                  Loading messages...
+                </p>
+              ) : (
+                <Conversation messages={messagesData?.conversation ?? null} />
+              )}
             </div>
 
-            {/* Messages container */}
-            {messages && (
-              <Conversation messages={(messages as IMessages) || null} />
-            )}
-
-            {/* Input section */}
-            <div className="mt-4 flex items-center gap-3 pt-3">
+            <div className="mt-4 flex items-center gap-3 border-t border-gray-100 pt-3">
               <input
                 value={inputComment}
                 type="text"
-                onChange={(e) => setInputComment(e.target.value)}
-                onKeyDown={(e) =>
-                  e.key === "Enter" && handleSend(singleComplaint._id)
-                }
-                className="flex-1 border border-gray-300 p-2 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-400 transition"
+                onChange={(event) => setInputComment(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") handleSend();
+                }}
+                className="flex-1 rounded-full border border-gray-300 p-2 px-4 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-100"
                 placeholder="Type your message..."
               />
               <button
-                disabled={!inputComment.trim() || isLoading}
-                onClick={() => handleSend(singleComplaint._id)}
-                className={`p-3 rounded-full text-white transition-all duration-200 ${
-                  inputComment.trim()
-                    ? "bg-blue-600 hover:bg-blue-700"
-                    : "bg-gray-300 cursor-not-allowed"
+                type="button"
+                disabled={!canSend}
+                onClick={handleSend}
+                aria-label="Send message"
+                className={`rounded-full p-3 text-white transition ${
+                  canSend
+                    ? "bg-green-800 hover:bg-green-900"
+                    : "cursor-not-allowed bg-gray-300"
                 }`}
               >
-                <Send size={20} />
+                <Send size={18} />
               </button>
             </div>
           </div>
 
-          <div className="flex gap-4 text-gray-400">
-            <Label className="font-bold uppercase">Registeration Time</Label>
-            <p className="font-normal">{dateTime}</p>
-            <p className="font-normal">{time}</p>
+          <div className="flex flex-wrap gap-3 text-sm text-gray-500">
+            <span className="font-semibold uppercase">
+              Registration time
+            </span>
+            <span>{registeredAt.toDateString()}</span>
+            <span>{registeredAt.toTimeString()}</span>
           </div>
-          <div className="flex justify-end pt-4">
+
+          <div className="flex justify-end pt-2">
             <Button
               onClick={handleUpdate}
-              disabled={isLoading}
-              className="px-6 py-2 rounded-lg  text-white  hoverEffect bg-red-400 hover:bg-red-600 transition"
+              disabled={isUpdating}
+              className="rounded-lg bg-green-800 px-6 py-2 text-white transition hover:bg-green-900 disabled:bg-green-800/60"
             >
-              {isLoading ? "Updating..." : "Update Changes"}
+              {isUpdating ? "Updating..." : "Update changes"}
             </Button>
           </div>
         </CardContent>

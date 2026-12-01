@@ -1,74 +1,52 @@
-import { ComplaintType } from "@/enums/ComplaintType/ComplaintType";
 import ConnectDbAsync from "@/lib/DbConnection";
+import {
+  complaintRegistrationSchema,
+  firstValidationError
+} from "@/lib/validation";
 import Complaint from "@/models/complaint.model";
 import { NextRequest, NextResponse } from "next/server";
 
-export const POST = async (request: NextRequest) => {
-  await ConnectDbAsync();
-
+export async function POST(request: NextRequest) {
   try {
-    const requestbody = await request.formData();
-    const name = requestbody.get("name") as string;
-    const email = requestbody.get("email") as string;
-    const phone = requestbody.get("phone") as string;
-    const complaintType = requestbody.get("complaintType") as ComplaintType;
-    const designation = requestbody.get("designation") as string;
-    const department = requestbody.get("department") as string;
-    const complaint = requestbody.get("complaint") as string;
-    console.log("recieving data", name, email, phone, complaintType, designation,
-      department, complaint
-    )
-    const newComplaint = await Complaint.create({
-      name: name,
-      email: email,
-      phone: phone,
-      designation: designation,
-      department: department,
-      complaint: complaint,
-      complaintType: complaintType
+    const formData = await request.formData();
+
+    const parsed = complaintRegistrationSchema.safeParse({
+      name: String(formData.get("name") ?? ""),
+      email: String(formData.get("email") ?? ""),
+      phone: String(formData.get("phone") ?? ""),
+      designation: String(formData.get("designation") ?? ""),
+      department: String(formData.get("department") ?? ""),
+      complaint: String(formData.get("complaint") ?? ""),
+      complaintType: formData.get("complaintType")
     });
-    if (!newComplaint) {
-      return NextResponse.json({
-        status: 401,
-        success: false,
-        message: "error while registering compalint"
-      });
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, message: firstValidationError(parsed.error) },
+        { status: 400 }
+      );
     }
 
-    const newRegisteredComplaint = await Complaint.findById(newComplaint._id)
-    // const newRegisteredComplaint = await Complaint.findById(newComplaint._id).select({
-    //   name: 0,
-    //   email: 0,
-    //   phone: 0,
-    //   designation: 0,
-    //   department: 0,
-    //   complaint: 0,
-    //   complaintType: 0,
-    //   assignedTo: 0,
-    //   priority: 0,
-    //   complaintStatus: 0,
-    //   registrationTime: 0,
-    //   completionTime: 0,
-    // });
+    await ConnectDbAsync();
 
-    // const complaintId = await Complaint.findById(newComplaint._id).select(
-    //   "-name -email -phone -designation -department -complaint 
-    // -assignedTo -priority -complaintStatus 
-    // -registrationTime -complaintType -completionTime"
-    // );
-    return NextResponse.json({
-      status: 201,
-      success: true,
-      message: "complaint registered",
-      complaint: newRegisteredComplaint
-    });
-  } catch (error) {
-    console.error(error);
-    return NextResponse.json({
-      status: 500,
-      success: false,
-      message: "error while posting data",
-      error
-    });
+    const newComplaint = await Complaint.create(parsed.data);
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Complaint registered successfully.",
+        complaint: {
+          _id: newComplaint._id,
+          complaintStatus: newComplaint.complaintStatus,
+          registrationTime: newComplaint.registrationTime
+        }
+      },
+      { status: 201 }
+    );
+  } catch {
+    return NextResponse.json(
+      { success: false, message: "Unable to register the complaint right now." },
+      { status: 500 }
+    );
   }
-};
+}

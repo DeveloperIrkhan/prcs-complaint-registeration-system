@@ -1,57 +1,59 @@
 import { hashingPassword } from "@/helpers/authHelper";
 import ConnectDbAsync from "@/lib/DbConnection";
+import { firstValidationError, signUpSchema } from "@/lib/validation";
 import User from "@/models/user.model";
 import { NextRequest, NextResponse } from "next/server";
 
-export const POST = async (req: NextRequest) => {
-  await ConnectDbAsync();
-
+export async function POST(request: NextRequest) {
   try {
-    const body = await req.json();
-    const { firstName, lastName, email, phoneNo, password } = body;
-    console.log("body", body);
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return NextResponse.json({
-        status: 200,
-        success: true,
-        message: "this user already existed"
-      });
+    const parsed = signUpSchema.safeParse(await request.json());
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, message: firstValidationError(parsed.error) },
+        { status: 400 }
+      );
     }
 
-    const hashedPassword = await hashingPassword(password);
+    const { name, email, phoneNo, password } = parsed.data;
+
+    await ConnectDbAsync();
+
+    const existingUser = await User.findOne({ email });
+
+    if (existingUser) {
+      return NextResponse.json(
+        { success: false, message: "An account with this email already exists." },
+        { status: 409 }
+      );
+    }
+
     const newUser = await User.create({
-      name: `${firstName} ${lastName}`,
-      email: email,
-      password: hashedPassword,
-      phone: phoneNo
+      name,
+      email,
+      password: await hashingPassword(password),
+      phone: phoneNo ?? ""
     });
 
-    if (!newUser) {
-      return NextResponse.json({
-        status: 200,
-        success: true,
-        message: "Error while creating new user"
-      });
-    }
-    const createdUser = await User.findById(newUser._id).select(
-      "-password -forgotPasswordToken -forgotPasswordTokenExpiry -verifyToken -verifyTokenExpiry"
-    );
     return NextResponse.json(
       {
         success: true,
-        user: createdUser,
-        message: "User created successfully!"
+        message:
+          "Account created. An administrator must activate it before you can sign in.",
+        user: {
+          _id: newUser._id,
+          name: newUser.name,
+          email: newUser.email,
+          role: newUser.role,
+          isActive: newUser.isActive
+        }
       },
-      { status: 200 }
+      { status: 201 }
     );
-  } catch (error) {
-    console.error(error);
-    return NextResponse.json({
-      status: 500,
-      success: false,
-      message: "error while posting data",
-      error
-    });
+  } catch {
+    return NextResponse.json(
+      { success: false, message: "Unable to create the account right now." },
+      { status: 500 }
+    );
   }
-};
+}

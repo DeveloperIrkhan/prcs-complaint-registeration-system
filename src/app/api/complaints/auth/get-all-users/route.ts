@@ -1,36 +1,28 @@
+import { getAuthUser, unauthorized } from "@/lib/auth";
 import ConnectDbAsync from "@/lib/DbConnection";
 import User from "@/models/user.model";
 import { NextRequest, NextResponse } from "next/server";
 
-export const GET = async () => {
+export async function GET(request: NextRequest) {
   try {
+    const authUser = await getAuthUser(request);
+    if (!authUser) return unauthorized();
+
     await ConnectDbAsync();
-    const Users = await User.find({});
-    if (Users) {
-      return NextResponse.json(
-        {
-          users: Users,
-          message: "users fetched successfully!",
-          success: true
-        },
-        { status: 200 }
-      );
-    }
+
+    const fields =
+      authUser.role === "admin" ? "name email phone role isActive" : "name role";
+
+    const users = await User.find({}).select(fields).sort({ name: 1 }).lean();
+
     return NextResponse.json(
-      {
-        success: false,
-        message: "Users not found"
-      },
-      { status: 400 }
+      { success: true, users, message: "Users fetched successfully." },
+      { status: 200 }
     );
-  } catch (error) {
-    console.log(error);
+  } catch {
     return NextResponse.json(
-      {
-        success: false,
-        message: "something went wrong while fetching users!"
-      },
+      { success: false, message: "Unable to load users." },
       { status: 500 }
     );
   }
-};
+}

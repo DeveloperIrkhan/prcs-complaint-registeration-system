@@ -65,6 +65,7 @@ export interface IUserModel {
   phone?: string;
   role: userRole;
   isActive?: boolean;
+  mustChangePassword?: boolean;
   forgotPasswordToken?: string;
   forgotPasswordTokenExpiry?: string;
   verifyToken?: string;
@@ -80,13 +81,5 @@ export interface IUser {
   isActive?: boolean;
   phone?: string;
   role?: userRole;
-}
-
-export interface ITask {
-  complaint: Types.ObjectId;
-  assignedBy: Types.ObjectId;
-  assignedTo: Types.ObjectId;
-  status: complaintStatus;
-  notes?: string;
-  completedAt?: Date;
+  mustChangePassword?: boolean;
 }

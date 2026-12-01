@@ -1,56 +1,42 @@
 import type { Metadata } from "next";
-import "@/app/globals.css";
-import { ToastContainer } from "react-toastify";
-import React from "react";
-import Image from "next/image";
+import ClientHydration from "@/components/ClientHydration";
 import SideBarComponent from "@/components/Admin/SideBarComponent";
 import Container from "@/components/ui/Container";
 import PageTitle from "@/components/ui/PageTitle";
-import { images } from "@/app/Images";
 import UserLoginButton from "@/components/UserLoginButton";
+import React from "react";
 
 export const metadata: Metadata = {
-  title: "Admin Panel | Ticket Management System",
-  description: "this is admin panel used for Ticket managment system.",
+  title: "Technician Dashboard",
+  description: "View and update the complaints assigned to you.",
   icons: {
     icon: "/favicon.ico"
   }
 };
 
-export default function RootLayout({
+export default function TechnicianLayout({
   children
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex h-screen">
-      <ToastContainer autoClose={10} position="top-center" />
-      <div className="flex-1 flex flex-col">
-        <header className="flex justify-between items-center py-1 px-4 shadow-md md:ml-0 ml-7">
-          <div className="ml-3">
-            <Image
-              src={images.Logo}
-              height={75}
-              className="p-2"
-              width={75}
-              alt="logo"
-            />
-          </div>
-          <div className="">
-            <PageTitle className="text-center uppercase border-b md:block hidden text-main-brand-color tracking-wider text-shadow-2xs text-shadow-main-brand-color">
-              Dashboard
-            </PageTitle>
-          </div>
-          <div className="flex gap-2">
-            <UserLoginButton />
-          </div>
+    <div className="flex h-screen bg-gray-50">
+      <ClientHydration />
+      <SideBarComponent />
+
+      <div className="flex flex-1 flex-col overflow-hidden">
+        <header className="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-2 shadow-sm">
+          <PageTitle className="ml-8 uppercase text-green-800 md:ml-0">
+            Technician panel
+          </PageTitle>
+
+          <UserLoginButton />
         </header>
-        <main className="p-3">
-          <Container className="">{children}</Container>
+
+        <main className="flex-1 overflow-y-auto p-3">
+          <Container>{children}</Container>
         </main>
       </div>
-
-      {/* Main Section */}
     </div>
   );
 }

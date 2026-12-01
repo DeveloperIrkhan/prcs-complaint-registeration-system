@@ -1,27 +1,36 @@
 import mongoose from "mongoose";
 
+type MongooseCache = {
+  conn: typeof mongoose | null;
+  promise: Promise<typeof mongoose> | null;
+};
+
+const globalForMongoose = globalThis as typeof globalThis & {
+  mongooseCache?: MongooseCache;
+};
+
+const cache = (globalForMongoose.mongooseCache ??= {
+  conn: null,
+  promise: null
+});
+
 export default async function ConnectDbAsync() {
+  if (cache.conn) return cache.conn;
+
+  const url = process.env.MONGO_DB_URL;
+  if (!url) throw new Error("MONGO_DB_URL is not defined");
+
+  if (!cache.promise) {
+    cache.promise = mongoose.connect(url, {
+      dbName: "ticket-management-system"
+    });
+  }
+
   try {
-    const mongooseUrl = process.env.MONGO_DB_URL as string;
-    if (!mongooseUrl) throw new Error("MONGODB_URI is not defined in .env");
-
-    await mongoose.connect(`${mongooseUrl}/ticket-management-system`);
-    const connection = mongoose.connection;
-
-    connection.on("connected", () => {
-      console.log("database is connected successfully");
-    });
-    connection.on("error", (errors) => {
-      console.log("connection have some error", errors);
-      process.exit();
-    });
-    connection.on("disconnected", () => {
-      console.warn("Database disconnected");
-    });
+    cache.conn = await cache.promise;
+    return cache.conn;
   } catch (error) {
-    console.log(
-      "something went wrong while estiblishing connection with database"
-    );
-    console.log(error);
+    cache.promise = null;
+    throw error;
   }
 }

@@ -1,31 +1,17 @@
-import { images } from "@/app/Images";
-import Image from "next/image";
-import React from "react";
+import PublicPageShell from "@/components/Public/PublicPageShell";
+import { Loader2 } from "lucide-react";
 
-const Loading = () => {
+export default function Loading() {
   return (
-    <div
-      className="z-50 fixed inset-0 flex justify-center items-center 
-                 bg-darkColor/70 backdrop-blur-sm"
-    >
-      <div className="flex flex-col justify-center relative items-center text-2xl">
-        <Image
-          src={images.icon}
-          width={30}
-          height={30}
-          alt="Loading Spinner"
-          className="absolute z-10 w-15 h-15"
-        />
-        <Image
-          src={images.Spinner}
-          width={100}
-          height={100}
-          alt="Loading Spinner"
-          className="w-28 h-28 relative z-20 animate"
-        />
+    <PublicPageShell active="track">
+      <div className="mx-auto max-w-3xl px-4 py-20">
+        <div className="rounded-3xl border border-gray-200 bg-white p-10 text-center shadow-sm">
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-green-800" />
+          <p className="mt-4 text-sm font-medium text-gray-600">
+            Loading complaint tracking...
+          </p>
+        </div>
       </div>
-    </div>
+    </PublicPageShell>
   );
-};
-
-export default Loading;
+}

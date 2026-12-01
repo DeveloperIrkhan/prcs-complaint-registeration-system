@@ -1,12 +1,14 @@
-import Auth from '@/components/Admin/Auth'
-import React from 'react'
+import Auth from "@/components/Admin/Auth";
+import type { Metadata } from "next";
+import React from "react";
 
-const page = () => {
-  return (
-    <div>
-        <Auth/>
-    </div>
-  )
-}
+export const metadata: Metadata = {
+  title: "Staff Sign In",
+  description: "Sign in to the IHRA complaint management portal."
+};
 
-export default page
+const Page = () => {
+  return <Auth />;
+};
+
+export default Page;

@@ -1,39 +1,39 @@
 import type { Metadata } from "next";
 import "@/app/globals.css";
 import { ToastContainer } from "react-toastify";
-import { images } from "../Images";
-import React, { Suspense } from "react";
-import ClientHydration from "@/components/ClientHydration";
-import Spinner from "@/components/Spinner/Spinner";
+import React from "react";
+
 export const metadata: Metadata = {
-  title: "Admin Panel | Complaint Registeration System",
-  description: "this is admin panel used for Complaint Registeration System",
-  icons: {},
+  title: {
+    default: "Admin Panel",
+    template: "%s | IHRA Admin"
+  },
+  description:
+    "Complaint management panel for the Islamabad Healthcare Regulatory Authority.",
+  icons: {
+    icon: "/favicon.ico"
+  },
   keywords: [
-    "PRCS complaint registration system",
-    "Red Cresent Pakistan",
-    "PRCS complaint management",
-    "online complaint system",
-    "public complaint portal",
-    "PRCS",
+    "IHRA complaint system",
+    "Islamabad Healthcare Regulatory Authority",
+    "complaint management",
+    "online complaint portal",
+    "healthcare complaints"
   ],
-  authors: [{ name: "PRCS Admin" }],
-  creator: "PRCS",
-  publisher: "PRCS",
+  authors: [{ name: "IHRA" }],
+  creator: "IHRA",
+  publisher: "IHRA"
 };
 
-export default function RootLayout({
-  children,
+export default function AdminLayout({
+  children
 }: {
   children: React.ReactNode;
 }) {
   return (
     <div>
-      <ToastContainer autoClose={10} position="top-center" />
-      <ClientHydration />
-      <main>
-        <Suspense fallback={<Spinner />}>{children}</Suspense>
-      </main>
+      <ToastContainer autoClose={3000} position="top-center" />
+      <main>{children}</main>
     </div>
   );
 }

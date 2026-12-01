@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import React from "react";
 
-interface IButtonProps {
+interface CustomButtonProps {
   onClickFunction?: () => void;
   buttonText: string;
   buttonColor?: string;
@@ -11,6 +11,7 @@ interface IButtonProps {
   className?: string;
   type?: "button" | "submit" | "reset";
 }
+
 const CustomButton = ({
   onClickFunction,
   buttonText,
@@ -20,27 +21,25 @@ const CustomButton = ({
   buttonHoverColor,
   disabled,
   type = "button"
-}: IButtonProps) => {
+}: CustomButtonProps) => {
   return (
     <button
       type={type}
       disabled={disabled}
       onClick={onClickFunction}
       className={cn(
-        `group relative w-1/4 overflow-hidden h-10 px-4 py-1 
-        rounded-md text-white text-sm font-medium 
-        flex items-center justify-center gap-2 
-        ${buttonColor || "bg-main-brand-color"} 
-        ${disabled && "bg-primary-color/70 cursor-not-allowed"}`,
-        className,
+        "group relative flex h-10 w-1/4 items-center justify-center gap-2 overflow-hidden rounded-md px-4 py-1 text-sm font-medium text-white",
+        buttonColor || "bg-green-800",
+        disabled && "cursor-not-allowed bg-primary-color/70",
         className
       )}
     >
       <span
-        className={`absolute inset-0  transform -translate-x-full
-           group-hover:translate-x-0 transition-transform duration-500
-            ease-out z-0 ${buttonHoverColor || "bg-black"}`}
-      ></span>
+        className={cn(
+          "absolute inset-0 z-0 -translate-x-full transform transition-transform duration-500 ease-out group-hover:translate-x-0",
+          buttonHoverColor || "bg-black"
+        )}
+      />
       <span className="relative z-10 flex items-center gap-2">
         {icon && <span>{icon}</span>}
         {buttonText}

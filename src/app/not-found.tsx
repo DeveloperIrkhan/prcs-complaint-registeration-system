@@ -1,19 +1,22 @@
-import Image from "next/image";
+import Link from "next/link";
 import React from "react";
-import { images } from "./Images";
 
 const NotFound = () => {
   return (
-    <div className="h-screen bg-gray-100">
-      <div className="h-full w-full flex justify-center items-center">
-        <Image
-          src={images.NotFound}
-          alt="not-found img"
-          width={900}
-          height={700}
-          className="mx-auto w-1/2 h-1/2"
-        />
-      </div>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-custom-linear px-6 text-center">
+      <p className="text-6xl font-bold text-green-800">404</p>
+      <h1 className="mt-3 text-2xl font-semibold text-gray-900">
+        Page not found
+      </h1>
+      <p className="mt-2 max-w-md text-sm text-gray-600">
+        The page you are looking for does not exist or has been moved.
+      </p>
+      <Link
+        href="/"
+        className="mt-6 rounded-lg bg-green-800 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-green-900"
+      >
+        Back to home
+      </Link>
     </div>
   );
 };

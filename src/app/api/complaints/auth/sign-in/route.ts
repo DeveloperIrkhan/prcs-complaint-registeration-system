@@ -1,118 +1,56 @@
-import { comparePassword } from "@/helpers/ComparePassword";
-import { generateTokens } from "@/helpers/genterateTokens";
+import { generateTokens } from "@/helpers/generateTokens";
+import { setAuthCookies } from "@/lib/authCookies";
 import ConnectDbAsync from "@/lib/DbConnection";
+import { firstValidationError, signInSchema } from "@/lib/validation";
 import User from "@/models/user.model";
+import { authenticateUser, AuthError } from "@/services/auth.service";
 import { NextRequest, NextResponse } from "next/server";
 
-export const POST = async (req: NextRequest) => {
-  await ConnectDbAsync();
+export async function POST(request: NextRequest) {
   try {
-    const body = await req.json();
-    const { email, password } = body;
-    if (!email || !password) {
+    const parsed = signInSchema.safeParse(await request.json());
+
+    if (!parsed.success) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "please enter both email and password",
-        },
-        {
-          status: 400,
-        }
+        { success: false, message: firstValidationError(parsed.error) },
+        { status: 400 }
       );
     }
 
-    const existingUser = await User.findOne({ email });
-    if (!existingUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "user not found",
-        },
-        {
-          status: 401,
-        }
-      );
-    }
-    const isPasswordMatched = await comparePassword(
-      password,
-      existingUser.password
-    );
+    await ConnectDbAsync();
 
-    if (!isPasswordMatched) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "password doesn't matched",
-        },
-        {
-          status: 401,
-        }
-      );
-    }
-    if (existingUser.isActive === false) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "access denied, your account is not active yet",
-        },
-        {
-          status: 401,
-        }
-      );
-    }
+    const user = await authenticateUser(parsed.data.email, parsed.data.password);
+    const { accessToken, refreshToken } = await generateTokens(user._id.toString());
 
-    const { accessToken, refreshToken } = await generateTokens(
-      existingUser._id
-    );
-    await User.findByIdAndUpdate(
-      existingUser._id,
-      { $set: { refreshToken } },
-      { new: true }
-    );
-    // const loggedInUser = await User.findById(existingUser._id).select(
-    //   "-createdAt -updatedAt -__v, -_id,-password,-refreshToken"
-    // );
-    const loggedInUser = await User.findById(existingUser._id).select({
-      createdAt: 0,
-      updatedAt: 0,
-      __v: 0,
-      password: 0,
-      refreshToken: 0,
-    });
+    const loggedInUser = await User.findById(user._id)
+      .select("name email phone role isActive mustChangePassword")
+      .lean();
+
     const response = NextResponse.json(
-      { success: true, message: "login successfully", loggedInUser },
+      {
+        success: true,
+        message: user.mustChangePassword
+          ? "Signed in. Please set a new password to continue."
+          : "Signed in successfully.",
+        loggedInUser
+      },
       { status: 200 }
     );
 
-    response.cookies.set("refreshToken", refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      sameSite: "strict",
-      maxAge: 60 * 60 * 7,
-    });
-    response.cookies.set("accessToken", accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      sameSite: "strict",
-      maxAge: 60 * 60 * 24 * 3,
-    });
-    response.cookies.set("loggedInUser", loggedInUser, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      sameSite: "strict",
-      maxAge: 60 * 60 * 24 * 3, // 1 hour
-    });
+    setAuthCookies(response, accessToken, refreshToken);
 
     return response;
   } catch (error) {
-    return NextResponse.json({
-      status: 500,
-      success: false,
-      message: "error while posting data",
-      error,
-    });
+    if (error instanceof AuthError) {
+      return NextResponse.json(
+        { success: false, message: error.message },
+        { status: error.status }
+      );
+    }
+
+    return NextResponse.json(
+      { success: false, message: "Unable to sign in right now. Please try again." },
+      { status: 500 }
+    );
   }
-};
+}

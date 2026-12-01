@@ -9,27 +9,24 @@ export const setWithExpiry = <T>({
   value,
   timeInHours
 }: ILocalStorage<T>) => {
-  const timeNow = new Date();
-  const items = {
-    value: value,
-    expiry: timeNow.getTime() + timeInHours * 60 * 60 * 1000
-  };
-  localStorage.setItem(key, JSON.stringify(items));
+  const expiry = Date.now() + timeInHours * 60 * 60 * 1000;
+  localStorage.setItem(key, JSON.stringify({ value, expiry }));
 };
 
-export const getWithExpirys = <T>(key: string): T | null => {
+export const getWithExpiry = <T>(key: string): T | null => {
   const item = localStorage.getItem(key);
   if (!item) return null;
-  try {
-    const newItem = JSON.parse(item);
-    const timeNow = new Date();
 
-    if (timeNow.getTime() > newItem.expiry) {
+  try {
+    const { value, expiry } = JSON.parse(item);
+
+    if (Date.now() > expiry) {
       localStorage.removeItem(key);
       return null;
     }
-    return newItem.value as T;
-  } catch (error) {
+
+    return value as T;
+  } catch {
     localStorage.removeItem(key);
     return null;
   }

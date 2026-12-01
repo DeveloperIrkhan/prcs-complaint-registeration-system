@@ -1,134 +1,117 @@
 "use client";
-import { images } from "@/app/Images";
-import { getWithExpirys } from "@/helpers/storageHelper";
-import axios from "axios";
-import { User } from "lucide-react";
+import { complaintsApi } from "@/features/complaintApi";
+import { useComplaintStore } from "@/features/store";
+import { useSignOutMutation, userApi } from "@/features/UserAPI";
+import { useUserStore } from "@/features/UserStore";
+import { getWithExpiry } from "@/helpers/storageHelper";
+import { KeyRound, LogOut, User } from "lucide-react";
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
-import Cookies from "js-cookie";
-import Spinner from "./Spinner/Spinner";
 import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import { useDispatch } from "react-redux";
 import { toast } from "react-toastify";
+import Spinner from "./Spinner/Spinner";
 
-interface IUserLoginProps {
+interface SessionUser {
   _id: string;
   name: string;
-  role: string;
   email: string;
-  phone: string;
+  role: string;
+  mustChangePassword?: boolean;
 }
+
 const UserLoginButton = () => {
-  const [user, setUser] = useState<IUserLoginProps | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [signOutRequest, { isLoading }] = useSignOutMutation();
+  const dispatch = useDispatch();
   const router = useRouter();
+
   useEffect(() => {
-    const storedUser = getWithExpirys<IUserLoginProps>("userLogin");
-    setUser(storedUser);
+    setUser(getWithExpiry<SessionUser>("userLogin"));
   }, []);
 
-  const signOutasync = async () => {
+  const handleSignOut = async () => {
     try {
-      setIsLoading(true);
-      const storedUser = getWithExpirys<IUserLoginProps>("userLogin");
-      const Id = storedUser?._id;
-      console.log(Id);
-      const response = await axios.post("/api/complaints/auth/sign-out", {
-        Id
-      });
-      console.log(response);
-      response.data.success == true
-        ? toast.success(response.data.message, { autoClose: 2000 })
-        : toast.error(response.data.message);
-      router.push("/auth");
-      console.log(response.data);
-      Cookies.remove("accessToken");
-      Cookies.remove("loggedInUser");
-      Cookies.remove("refreshToken");
+      const response = await signOutRequest().unwrap();
+
       localStorage.removeItem("userLogin");
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setIsLoading(false);
+      useComplaintStore.getState().setComplaints([]);
+      useUserStore.getState().setUsers([]);
+      dispatch(complaintsApi.util.resetApiState());
+      dispatch(userApi.util.resetApiState());
+
+      toast.success(response.message ?? "Signed out successfully.");
+      router.replace("/auth");
+      router.refresh();
+    } catch {
+      toast.error("Unable to sign out. Please try again.");
     }
   };
-  return (
-    <form className="group">
-      {isLoading && <Spinner />}
-      <div
-        className="relative p-2 w-10 h-10 flex justify-center items-center 
-        rounded-full bg-white border 
-        border-main-brand-color 
-        text-main-brand-color
-       hover:text-white 
-       hover:bg-main-brand-color
-        hover:shadow-xl duration-300
-        hover:translate-y-0.5"
-      >
-        {user ? (
-          <p className="font-bold">
-            {user?.name
-              ?.split(" ")
-              .map((n) => n[0])
-              .join("")
-              .toUpperCase()}
-          </p>
-        ) : (
-          <>
-            <User />
-          </>
-        )}
-      </div>
-      <div
-        className="bg-gray-100 text-gray-600 font-medium hidden shadow-2xl rounded-md  
-          group-hover:block absolute hoverEffect z-50 w-60 p-4 right-3 border-2"
-      >
-        {user ? (
-          <>
-            <div className="flex justify-between items-center">
-              <img className="w-10" src={images.Logo} />
-              <p
-                onClick={signOutasync}
-                className="p-1 text-blue-500 hoverEffect hover:border-b hover:cursor-pointer"
-              >
-                Sign Out
-              </p>
-            </div>
-            <hr className="my-2" />
 
-            <div className="">
-              <div
-                className="flex justify-start gap-5 items-center '
-                  flex-row gap-y-2"
-              >
-                <div className="flex flex-col justify-end">
-                  <p className="py-2 flex items-center gap-2">
-                    <span className="font-bold">Welcome!</span>
-                    <span className="text-md">
-                      Mr. {user?.name ? `${user.name}` : ""}
-                    </span>
-                  </p>
-                  <p className="text-sm mb-2">
-                    {user?.email ? `${user.email}` : ""}
-                  </p>
-                  <hr />
-                </div>
-              </div>
+  const initials = user?.name
+    ?.split(" ")
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  return (
+    <div className="group relative">
+      {isLoading && <Spinner />}
+
+      <button
+        type="button"
+        aria-label="Account menu"
+        className="flex h-10 w-10 items-center justify-center rounded-full border border-green-800 bg-white text-sm font-bold text-green-800 transition hover:bg-green-800 hover:text-white"
+      >
+        {user ? initials : <User size={18} />}
+      </button>
+
+      <div className="invisible absolute right-0 z-50 mt-2 w-64 rounded-lg border border-gray-200 bg-white p-4 opacity-0 shadow-xl transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+        {user ? (
+          <div className="space-y-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-gray-800">
+                {user.name}
+              </p>
+              <p className="truncate text-xs text-gray-500">{user.email}</p>
+              {user.mustChangePassword && (
+                <p className="mt-1 text-xs font-medium text-amber-600">
+                  Password change required
+                </p>
+              )}
             </div>
-          </>
-        ) : (
-          <>
-            <div className="flex flex-col gap-y-2">
+
+            <div className="space-y-1 border-t border-gray-100 pt-2">
               <Link
-                className="p-1 hoverEffect hover:bg-gray-200"
-                href={"/auth"}
+                href="/change-password"
+                className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-green-50 hover:text-green-800"
               >
-                sign in
+                <KeyRound size={15} />
+                Change password
               </Link>
+
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-600"
+              >
+                <LogOut size={15} />
+                Sign out
+              </button>
             </div>
-          </>
+          </div>
+        ) : (
+          <Link
+            href="/auth"
+            className="block text-sm font-medium text-green-800 hover:underline"
+          >
+            Sign in
+          </Link>
         )}
       </div>
-    </form>
+    </div>
   );
 };
 

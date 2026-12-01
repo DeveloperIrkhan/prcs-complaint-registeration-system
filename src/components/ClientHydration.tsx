@@ -1,46 +1,30 @@
 "use client";
-import {
-  useGetAllComplaintsQuery,
-  useGetAllMessagesQuery
-} from "@/features/ComplaijntAPI";
+import { useGetAllComplaintsQuery } from "@/features/complaintApi";
 import { useComplaintStore } from "@/features/store";
-import React, { useEffect } from "react";
-import Spinner from "./Spinner/Spinner";
 import { useGetAllUserQuery } from "@/features/UserAPI";
 import { useUserStore } from "@/features/UserStore";
+import React, { useEffect } from "react";
+import Spinner from "./Spinner/Spinner";
 
 const ClientHydration = () => {
-  const { complaints, setComplaints } = useComplaintStore();
-  const { users, setUsers } = useUserStore();
-  const {
-    data,
-    isLoading: isComplaintsLoading,
-    isFetching: isComplaintsFetching
-  } = useGetAllComplaintsQuery(undefined, {
-    skip: complaints.length > 0
-  });
-  const {
-    data: usersData,
-    isLoading: isUserLoading,
-    isFetching: isUserFetching
-  } = useGetAllUserQuery(undefined, { skip: users.length > 0 });
+  const { setComplaints } = useComplaintStore();
+  const { setUsers } = useUserStore();
+  const { data, isLoading: isComplaintsLoading } = useGetAllComplaintsQuery();
+  const { data: usersData, isLoading: isUsersLoading } = useGetAllUserQuery();
+
   useEffect(() => {
     if (data?.complaints) {
-      setComplaints(data?.complaints);
+      setComplaints(data.complaints);
     }
-  }, [data]);
+  }, [data, setComplaints]);
+
   useEffect(() => {
     if (usersData?.users) {
       setUsers(usersData.users);
     }
-  }, [usersData]);
+  }, [usersData, setUsers]);
 
-  const isLoading =
-    isUserLoading ||
-    isComplaintsLoading ||
-    isUserFetching ||
-    isComplaintsFetching;
-  return <div>{isLoading && <Spinner />}</div>;
+  return <div>{(isComplaintsLoading || isUsersLoading) && <Spinner />}</div>;
 };
 
 export default ClientHydration;

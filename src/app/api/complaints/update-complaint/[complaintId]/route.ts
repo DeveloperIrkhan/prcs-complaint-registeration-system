@@ -1,47 +1,67 @@
+import { complaintPriority } from "@/enums/complaintPriority";
+import { forbidden, getAuthUser, unauthorized } from "@/lib/auth";
 import ConnectDbAsync from "@/lib/DbConnection";
 import Complaint from "@/models/complaint.model";
+import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 
-export const PUT = async (
+export async function PUT(
   request: NextRequest,
   context: { params: Promise<{ complaintId: string }> }
-) => {
-  await ConnectDbAsync();
-
+) {
   try {
+    const authUser = await getAuthUser(request);
+    if (!authUser) return unauthorized();
+    if (authUser.role !== "admin") return forbidden();
+
     const { complaintId } = await context.params;
-    const complaintsId = complaintId.trim();
-    const body = await request.json();
-    const { priority, assignedTo } = body;
-    // console.log("complaintsId", complaintsId);
-    // console.log("priority, assignedTo", priority, assignedTo);
-    const registeredComplaint = await Complaint.findById(complaintsId);
-    // console.log(registeredComplaint);
-    if (!registeredComplaint) {
-      return NextResponse.json({
-        success: false,
-        message: "Complaint ID doesn't match",
-      }, { status: 404 });
+
+    if (!mongoose.Types.ObjectId.isValid(complaintId)) {
+      return NextResponse.json(
+        { success: false, message: "Invalid complaint id." },
+        { status: 400 }
+      );
     }
 
-    const updateComplaint = await Complaint.findByIdAndUpdate(
-      complaintsId,
-      { priority, assignedTo },
+    const { priority, assignedTo } = await request.json();
+
+    if (!Object.values(complaintPriority).includes(priority)) {
+      return NextResponse.json(
+        { success: false, message: "Please select a valid priority." },
+        { status: 400 }
+      );
+    }
+
+    if (assignedTo && !mongoose.Types.ObjectId.isValid(assignedTo)) {
+      return NextResponse.json(
+        { success: false, message: "Please select a valid team member." },
+        { status: 400 }
+      );
+    }
+
+    await ConnectDbAsync();
+
+    const complaint = await Complaint.findByIdAndUpdate(
+      complaintId,
+      { priority, assignedTo: assignedTo || null },
       { new: true }
     );
-    return NextResponse.json({
-      success: true,
-      message: "Complaint updated successfully!",
-      complaint: updateComplaint
-    }, { status: 200 });
-  } catch (error) {
-    console.error("Error fetching complaint:", error);
-    return NextResponse.json({
-      success: false,
-      message: "Error while fetching complaint",
-      error: (error as Error).message
-    }, {
-      status: 500,
-    });
+
+    if (!complaint) {
+      return NextResponse.json(
+        { success: false, message: "Complaint not found." },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json(
+      { success: true, message: "Complaint updated successfully.", complaint },
+      { status: 200 }
+    );
+  } catch {
+    return NextResponse.json(
+      { success: false, message: "Unable to update the complaint." },
+      { status: 500 }
+    );
   }
-};
+}

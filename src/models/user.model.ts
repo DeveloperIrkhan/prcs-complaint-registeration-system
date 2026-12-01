@@ -24,6 +24,7 @@ const UserSchema = new mongoose.Schema(
     verifyToken: { type: String },
     refreshToken: { type: String },
     isActive: { type: Boolean, default: false },
+    mustChangePassword: { type: Boolean, default: false },
     role: {
       type: String,
       enum: Object.values(userRole),

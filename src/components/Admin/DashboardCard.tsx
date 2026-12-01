@@ -44,9 +44,9 @@ const DashboardCard = ({
 
   return (
     <Link
-      href={`dashboard/view-complaints/${status}`}
+      href={`/dashboard/view-complaints/${status ?? "all"}`}
       className={cn(
-        "bg-gray-400 group cursor-pointer flex shadow-md flex-col justify-center items-center rounded-xl px-2 py-4",
+        "group flex cursor-pointer flex-col items-center justify-center rounded-xl bg-gray-100 px-2 py-5 shadow-sm",
         className
       )}
     >

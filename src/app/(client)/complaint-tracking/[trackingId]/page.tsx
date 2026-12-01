@@ -1,166 +1,350 @@
 "use client";
-import Spinner from "@/components/Spinner/Spinner";
+import PublicPageShell from "@/components/Public/PublicPageShell";
 import { complaintStatus } from "@/enums/complaintStatus";
-import { useGetComplaintByIdQuery } from "@/features/ComplaijntAPI";
-import { useGetAllUserQuery } from "@/features/UserAPI";
-import { useUserStore } from "@/features/UserStore";
+import { useGetComplaintByIdQuery } from "@/features/complaintApi";
 import { IComplaint } from "@/interfaces/interfaces";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock3,
+  FileText,
+  Loader2,
+  Search,
+  ShieldCheck
+} from "lucide-react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import React, { useEffect, useState } from "react";
-import { toast } from "react-toastify";
+import React from "react";
+
+const statusSteps = [
+  {
+    value: complaintStatus.incomplete,
+    label: "Received",
+    hint: "Complaint logged"
+  },
+  {
+    value: complaintStatus.pending,
+    label: "Under review",
+    hint: "Initial assessment"
+  },
+  {
+    value: complaintStatus.in_progress,
+    label: "In progress",
+    hint: "Officer assigned"
+  },
+  {
+    value: complaintStatus.resolved,
+    label: "Resolved",
+    hint: "Outcome recorded"
+  },
+  {
+    value: complaintStatus.closed,
+    label: "Closed",
+    hint: "Case complete"
+  }
+];
+
+const statusStyles: Record<string, string> = {
+  [complaintStatus.incomplete]: "bg-gray-100 text-gray-700 ring-gray-200",
+  [complaintStatus.pending]: "bg-amber-50 text-amber-800 ring-amber-200",
+  [complaintStatus.in_progress]: "bg-blue-50 text-blue-800 ring-blue-200",
+  [complaintStatus.resolved]: "bg-green-50 text-green-800 ring-green-200",
+  [complaintStatus.closed]: "bg-black text-white ring-black"
+};
+
+const formatLabel = (value?: string | null) => {
+  if (!value) return "Not available";
+
+  return value
+    .replace(/_/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/^./, (character) => character.toUpperCase());
+};
+
+const formatDate = (value?: string | null) => {
+  if (!value) return "Not available";
+
+  return new Date(value).toLocaleString();
+};
+
+const Detail = ({ label, value }: { label: string; value: string }) => (
+  <div>
+    <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+      {label}
+    </p>
+    <p className="mt-1.5 break-words text-sm font-medium text-gray-800">{value}</p>
+  </div>
+);
 
 const Page = () => {
   const params = useParams();
   const trackingId = params?.trackingId as string;
-  const [complaint, setComplaint] = useState<IComplaint | null>(null);
-  const [username, setUsername] = useState<string>("");
-  const { data, isLoading, isFetching } = useGetComplaintByIdQuery({
-    trackingId
-  });
-  const { users, setUsers } = useUserStore();
-  const { data: userData } = useGetAllUserQuery(undefined, {
-    skip: users.length > 0
-  });
-  useEffect(() => {
-    if (userData?.users) {
-      setUsers(userData.users);
-    }
-  }, [userData]);
 
-  useEffect(() => {
-    if (!trackingId || !data?.success) return;
-    if (isLoading || isFetching) return;
-    data.registeredComplaint !== null &&
-      toast.success(data.message || "complaint Status");
+  const { data, isLoading, isFetching, isError } = useGetComplaintByIdQuery(
+    { trackingId },
+    { skip: !trackingId }
+  );
 
-    setComplaint(data.registeredComplaint ?? null);
-    const assignedUser = users.find(
-      (x) => x._id === data.registeredComplaint?.assignedTo
-    );
-    setUsername(assignedUser?.name || "Technician");
-  }, [trackingId, data, isLoading, isFetching, users]);
-
-  useEffect(() => {
-    console.log(username);
-  }, [username]);
-
-  const statuses = [
-    complaintStatus.incomplete,
-    complaintStatus.pending,
-    complaintStatus.in_progress,
-    complaintStatus.resolved,
-    complaintStatus.closed
-  ];
-  const currentStatusIndex = complaint?.complaintStatus
-    ? statuses.findIndex(
-        (s) => s.toLowerCase() === complaint.complaintStatus?.toLowerCase()
-      )
+  const complaint: IComplaint | undefined = data?.registeredComplaint;
+  const status = complaint?.complaintStatus ?? "";
+  const currentStatusIndex = status
+    ? statusSteps.findIndex((step) => step.value.toLowerCase() === status.toLowerCase())
     : -1;
-  useEffect(() => {}, [complaint]);
-  return (
-    <div className="min-h-screen flex justify-center items-center bg-custom-radial px-2 sm:px-4">
-      {(isLoading || isFetching) && <Spinner />}
-      <div className="w-full max-w-md sm:max-w-xl bg-white rounded-2xl shadow-lg p-4 sm:p-6">
-        <h1 className="text-xl sm:text-2xl font-bold text-center text-red-500 mb-4">
-          Complaint Tracking
-        </h1>
+  const progress =
+    currentStatusIndex >= 0
+      ? ((currentStatusIndex + 1) / statusSteps.length) * 100
+      : 0;
 
-        {complaint != null ? (
-          <div className="mt-4 sm:mt-8">
-            <h2 className="text-base sm:text-lg font-semibold mb-4 text-gray-700 text-center sm:text-left">
-              Status:{" "}
-              <span className="text-red-600 capitalize">
-                {complaint.complaintStatus?.replace("_", " ")}
-              </span>
-            </h2>
-
-            {/* Progress Tracker */}
-            <div className="relative flex justify-between items-center mb-6 sm:mb-8 px-1 sm:px-2 overflow-x-auto">
-              {/* Base Line */}
-              <div className="absolute top-1/2 left-0 right-0 h-[2px] sm:h-[3px] bg-gray-300 -translate-y-1/2 z-0 rounded-full"></div>
-
-              {/* Filled Line */}
-              <div
-                className="absolute top-1/2 left-0 h-[2px] sm:h-[3px] bg-red-600 -translate-y-1/2 z-10 rounded-full transition-all duration-700"
-                style={{
-                  width: `${
-                    ((currentStatusIndex + 1) / statuses.length) * 100
-                  }%`
-                }}
-              ></div>
-
-              {statuses.map((status, index) => {
-                const isActive = index <= currentStatusIndex;
-                const isCurrent = index === currentStatusIndex;
-                return (
-                  <div
-                    key={status}
-                    className="flex flex-col items-center text-center min-w-[60px] sm:min-w-[80px]"
-                  >
-                    {/* Bullet */}
-                    <div
-                      className={`z-20 flex justify-center mt-0 md:mt-3 items-center w-5 h-5 sm:w-6 sm:h-6 rounded-full border-[2px] sm:border-[3px] transition-all duration-500
-                    ${
-                      isActive
-                        ? "bg-red-600 border-red-600"
-                        : "bg-white border-gray-300"
-                    }
-                    ${isCurrent ? "scale-110 ring-4 ring-red-200" : ""}
-                  `}
-                      style={{ transform: "translateY(14px)" }}
-                    ></div>
-
-                    {/* Label */}
-                    <p
-                      className={`text-[10px] sm:text-xs mt-4 sm:mt-6 capitalize ${
-                        isActive
-                          ? "text-red-600 font-semibold"
-                          : "text-gray-400"
-                      }`}
-                    >
-                      {status.replace("_", " ")}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-
-            <hr className="my-3 border-gray-300" />
-            <p className="text-base sm:text-lg font-semibold mb-2">
-              Complaint details
+  if (isLoading) {
+    return (
+      <PublicPageShell active="track">
+        <div className="mx-auto max-w-3xl px-4 py-20">
+          <div className="rounded-3xl border border-gray-200 bg-white p-10 text-center shadow-sm">
+            <Loader2 className="mx-auto h-8 w-8 animate-spin text-green-800" />
+            <p className="mt-4 text-sm font-medium text-gray-600">
+              Looking up your complaint...
             </p>
-            <div className="mt-3 sm:mt-6 bg-red-100 p-3 sm:p-4 rounded-lg border border-blue-100 space-y-1 sm:space-y-2">
-              <p className="text-sm text-gray-600">
-                <strong>Name:</strong> {complaint.name}
-              </p>
-              <p className="text-sm text-gray-600">
-                <strong>Email:</strong> {complaint.email}
-              </p>
-              <p className="text-sm text-gray-600">
-                <strong>Description:</strong> {complaint.complaint}
-              </p>
-              <p className="text-sm text-gray-600">
-                <strong>Priority set:</strong> {complaint.priority}
-              </p>
-              <p className="text-sm text-gray-600">
-                <strong>Assign to:</strong>{" "}
-                {complaint.assignedTo ? username : "not yet assigned to"}
-              </p>
-              <p className="text-sm text-gray-600">
-                <strong>Last Updated:</strong>{" "}
-                {complaint.updatedAt
-                  ? new Date(complaint.updatedAt).toLocaleString()
-                  : "Not available"}
-              </p>
+          </div>
+        </div>
+      </PublicPageShell>
+    );
+  }
+
+  if (isError || !complaint) {
+    return (
+      <PublicPageShell active="track">
+        <div className="mx-auto max-w-3xl px-4 py-16 md:py-20">
+          <div className="rounded-3xl border border-gray-200 bg-white p-8 text-center shadow-sm md:p-12">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-green-50 text-green-800">
+              <Search size={24} />
+            </span>
+            <h1 className="mt-6 text-2xl font-bold tracking-tight text-gray-900">
+              We could not find that complaint
+            </h1>
+            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-gray-600">
+              Check the tracking ID and try again. If you registered the complaint
+              just now, the confirmation email may still be on its way.
+            </p>
+            <p className="mt-4 font-mono text-xs text-gray-400">{trackingId}</p>
+
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link
+                href="/complaint-tracking"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-900"
+              >
+                Try again
+                <ArrowRight size={16} />
+              </Link>
+              <Link
+                href="/register-complaint"
+                className="inline-flex items-center justify-center rounded-xl border border-gray-300 px-5 py-3 text-sm font-semibold text-gray-800 transition hover:border-green-700 hover:text-green-800"
+              >
+                Register a complaint
+              </Link>
             </div>
           </div>
-        ) : (
-          <p className="text-red-600 bg-red-300 rounded-lg w-full p-3 text-center">
-            No record found
-          </p>
-        )}
+        </div>
+      </PublicPageShell>
+    );
+  }
+
+  return (
+    <PublicPageShell active="track">
+      <div className="bg-gray-50">
+        <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 lg:py-16">
+          <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-green-200 bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-green-800">
+                <ShieldCheck size={14} />
+                Official complaint status
+              </span>
+              <h1 className="mt-4 text-3xl font-bold tracking-tight text-gray-900 md:text-4xl">
+                Complaint progress
+              </h1>
+              <p className="mt-2 text-sm text-gray-500">
+                Reference ID:{" "}
+                <span className="font-mono font-medium text-gray-700">
+                  {complaint._id}
+                </span>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <span
+                className={`rounded-full px-4 py-2 text-sm font-semibold ring-1 ${
+                  statusStyles[status] ?? "bg-gray-100 text-gray-700 ring-gray-200"
+                }`}
+              >
+                {formatLabel(status)}
+              </span>
+              {isFetching && (
+                <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+              )}
+              <Link
+                href="/complaint-tracking"
+                className="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:border-green-700 hover:text-green-800"
+              >
+                <Search size={16} />
+                Track another
+              </Link>
+            </div>
+          </div>
+
+          <section className="mt-8 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm md:p-8">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900">
+                  Current progress
+                </h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  Each stage is recorded by the IHRA complaint team.
+                </p>
+              </div>
+              <p className="text-sm font-semibold text-green-800">
+                {currentStatusIndex >= 0
+                  ? `Stage ${currentStatusIndex + 1} of ${statusSteps.length}`
+                  : "Status being updated"}
+              </p>
+            </div>
+
+            <div className="mt-10 overflow-x-auto pb-2">
+              <div className="relative flex min-w-[620px] justify-between">
+                <div className="absolute left-0 right-0 top-3 h-1 rounded-full bg-gray-200" />
+                <div
+                  className="absolute left-0 top-3 h-1 rounded-full bg-green-800 transition-all duration-700"
+                  style={{ width: `${progress}%` }}
+                />
+
+                {statusSteps.map((step, index) => {
+                  const isComplete = index < currentStatusIndex;
+                  const isCurrent = index === currentStatusIndex;
+                  const isActive = isComplete || isCurrent;
+
+                  return (
+                    <div
+                      key={step.value}
+                      className="relative z-10 flex w-[110px] flex-col items-center text-center"
+                    >
+                      <span
+                        className={`flex h-6 w-6 items-center justify-center rounded-full border-2 transition-all ${
+                          isActive
+                            ? "border-green-800 bg-green-800 text-white"
+                            : "border-gray-300 bg-white text-gray-300"
+                        } ${isCurrent ? "ring-4 ring-green-100" : ""}`}
+                      >
+                        {isComplete ? (
+                          <CheckCircle2 className="h-4 w-4" />
+                        ) : (
+                          <span
+                            className={`h-2 w-2 rounded-full ${
+                              isCurrent ? "bg-white" : "bg-gray-300"
+                            }`}
+                          />
+                        )}
+                      </span>
+                      <p
+                        className={`mt-3 text-sm font-semibold ${
+                          isActive ? "text-green-800" : "text-gray-400"
+                        }`}
+                      >
+                        {step.label}
+                      </p>
+                      <p className="mt-1 text-[11px] text-gray-400">{step.hint}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          <div className="mt-6 grid gap-6 lg:grid-cols-[1.35fr_0.65fr]">
+            <section className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm md:p-8">
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-800">
+                  <FileText size={20} />
+                </span>
+                <div>
+                  <h2 className="text-lg font-semibold text-gray-900">
+                    Complaint details
+                  </h2>
+                  <p className="text-xs text-gray-500">
+                    Submitted through the IHRA portal
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 rounded-2xl border border-gray-200 bg-gray-50 p-5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                  Description
+                </p>
+                <p className="mt-2 whitespace-pre-line text-sm leading-7 text-gray-700">
+                  {complaint.complaint}
+                </p>
+              </div>
+
+              <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                <Detail label="Complaint type" value={formatLabel(complaint.complaintType)} />
+                <Detail label="Department" value={complaint.department} />
+                <Detail label="Priority" value={formatLabel(complaint.priority)} />
+                <Detail
+                  label="Assigned officer"
+                  value={
+                    complaint.assignedTo
+                      ? "Assigned to our team"
+                      : "Waiting for assignment"
+                  }
+                />
+                <Detail label="Registered on" value={formatDate(complaint.registrationTime)} />
+                <Detail label="Last updated" value={formatDate(complaint.updatedAt)} />
+              </div>
+            </section>
+
+            <aside className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm md:p-8">
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-800">
+                  <ShieldCheck size={20} />
+                </span>
+                <div>
+                  <h2 className="text-lg font-semibold text-gray-900">Submitted by</h2>
+                  <p className="text-xs text-gray-500">Registered contact details</p>
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-5">
+                <Detail label="Name" value={complaint.name} />
+                <Detail label="Email" value={complaint.email} />
+                <Detail label="Phone" value={complaint.phone || "Not provided"} />
+                <Detail
+                  label="Designation"
+                  value={complaint.designation || "Not provided"}
+                />
+                <Detail label="Department" value={complaint.department} />
+              </div>
+
+              <div className="mt-7 rounded-2xl bg-black p-5 text-white">
+                <div className="flex items-center gap-2 text-green-300">
+                  <Clock3 size={16} />
+                  <p className="text-xs font-semibold uppercase tracking-wide">
+                    Keep your ID safe
+                  </p>
+                </div>
+                <p className="mt-2 text-sm leading-6 text-gray-300">
+                  Use this tracking ID to check progress and refer to your complaint
+                  in any follow-up.
+                </p>
+                <Link
+                  href="/register-complaint"
+                  className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-white hover:underline"
+                >
+                  Register another complaint
+                  <ArrowRight size={15} />
+                </Link>
+              </div>
+            </aside>
+          </div>
+        </div>
       </div>
-    </div>
+    </PublicPageShell>
   );
 };
 

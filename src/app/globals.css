@@ -7,10 +7,10 @@
 
 :root {
   /* brand colors */
-  --primary: oklch(0.205 0 0);
-  --primary-hover: #4f46e5;
+  --primary: #166534;
+  --primary-hover: #14532d;
   --secondary: oklch(0.97 0 0);
-  --secondary-hover: #16a34a;
+  --secondary-hover: #000000;
   --danger: #ef4444;
   --danger-hover: #dc2626;
   --radius: 0.625rem;
@@ -43,24 +43,21 @@
   --sidebar-ring: oklch(0.708 0 0);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
-  --red-basic: #ac2c0c;
-  --blue-basic: #39a2ee;
-  --dark-basic: #393e41;
 }
 
 @theme inline {
   --font-Jost: "Jost", sans-serif;
   --font-mona-sans: "Mona Sans", sans-serif;
-  --color-primary-color: #2563eb;
-  --color-secondry-color: #10b981;
-  --color-accent-color: #1d4ed8;
-  --color-forth-color: #2c0e37;
+  --color-primary-color: #166534;
+  --color-secondry-color: #000000;
+  --color-accent-color: #15803d;
+  --color-forth-color: #000000;
   --color-bg-color: #f9fafb;
   --color-text-color: #111827;
-  --color-main-brand-color: #bd001c;
-  --color-accent-brand-color: #14b8a6;
+  --color-main-brand-color: #166534;
+  --color-accent-brand-color: #15803d;
   --color-bg-Neutral-color: #f9fafb;
-  --color-hover-effect: #1d4ed8;
+  --color-hover-effect: #14532d;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -136,9 +133,6 @@
 }
 
 @layer base {
-  /* * {
-    @apply border-border outline-ring/50;
-  } */
   body {
     @apply bg-background text-foreground;
   }
@@ -163,9 +157,9 @@
      focus:border-main-brand-color;
   }
   .bg-custom-linear {
-    @apply bg-linear-30 to-red-100 from-orange-200;
+    @apply bg-linear-30 to-green-50 from-green-100;
   }
   .bg-custom-radial {
-    @apply bg-radial from-5% from-red-600 to-red-950;
+    @apply bg-radial from-5% from-green-800 to-black;
   }
 }
