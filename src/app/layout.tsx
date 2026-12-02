@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import StoreProvider from "@/store/StoreProvider";
 import React from "react";
 
 export const metadata: Metadata = {
@@ -20,12 +19,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>
-        <StoreProvider>
-          <div className="relative flex min-h-screen w-full flex-col">
-            <main className="flex-1">{children}</main>
-          </div>
-        </StoreProvider>
+      {/* Some browser extensions (e.g. Grammarly) inject attributes into the
+          body before React hydrates, which otherwise causes a hydration
+          mismatch warning. */}
+      <body suppressHydrationWarning>
+        <div className="relative flex min-h-screen w-full flex-col">
+          <main className="flex-1">{children}</main>
+        </div>
       </body>
     </html>
   );

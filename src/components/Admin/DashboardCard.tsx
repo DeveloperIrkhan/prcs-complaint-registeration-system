@@ -2,9 +2,22 @@
 
 import { cn } from "@/lib/utils";
 import { motion, animate, useMotionValue, useTransform } from "framer-motion";
-import { LucideIcon } from "lucide-react";
+import { CheckCircle2, Clock3, FileStack, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
+
+export type DashboardIcon =
+  | "total"
+  | "completed"
+  | "in_progress"
+  | "pending";
+
+const icons = {
+  total: FileStack,
+  completed: CheckCircle2,
+  in_progress: LoaderCircle,
+  pending: Clock3
+};
 
 interface IDashboardCardProps {
   heading: string;
@@ -12,7 +25,7 @@ interface IDashboardCardProps {
   totalNumber: number;
   className?: string;
   status?: string;
-  icon: LucideIcon;
+  icon: DashboardIcon;
   iconClassName?: string;
 }
 
@@ -21,10 +34,11 @@ const DashboardCard = ({
   text,
   totalNumber,
   className,
-  icon: Icon,
+  icon,
   iconClassName,
   status
 }: IDashboardCardProps) => {
+  const Icon = icons[icon];
   const count = useMotionValue(0);
   const rounded = useTransform(count, (latest) => Math.floor(latest));
   const [displayNumber, setDisplayNumber] = useState(0);

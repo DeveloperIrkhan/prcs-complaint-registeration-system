@@ -1,8 +1,8 @@
 "use client";
+import { changePasswordAction } from "@/actions/auth";
 import { images } from "@/app/Images";
-import { SessionUser, useChangePasswordMutation } from "@/features/UserAPI";
-import { getWithExpiry, setWithExpiry } from "@/helpers/storageHelper";
-import { changePasswordSchema, firstValidationError } from "@/lib/validation";
+import { firstValidationError, changePasswordSchema } from "@/lib/validation";
+import type { SessionUser } from "@/lib/types";
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,13 +16,16 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { FormEvent, useEffect, useState } from "react";
+import React, { FormEvent, useState } from "react";
 import { toast } from "react-toastify";
 import Spinner from "../Spinner/Spinner";
 import UserLoginButton from "../UserLoginButton";
 
-const ChangePassword = () => {
-  const [user, setUser] = useState<SessionUser | null>(null);
+type ChangePasswordProps = {
+  user: SessionUser;
+};
+
+const ChangePassword = ({ user }: ChangePasswordProps) => {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -31,12 +34,7 @@ const ChangePassword = () => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [changePassword] = useChangePasswordMutation();
   const router = useRouter();
-
-  useEffect(() => {
-    setUser(getWithExpiry<SessionUser>("userLogin"));
-  }, []);
 
   const passwordsDoNotMatch =
     confirmPassword.length > 0 && newPassword !== confirmPassword;
@@ -49,7 +47,7 @@ const ChangePassword = () => {
     { label: "Special character", valid: /[^A-Za-z0-9]/.test(newPassword) }
   ];
 
-  const dashboardPath = user?.role === "admin" ? "/dashboard" : "/user-dashboard";
+  const dashboardPath = user.role === "admin" ? "/dashboard" : "/user-dashboard";
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -72,29 +70,19 @@ const ChangePassword = () => {
     setIsSubmitting(true);
 
     try {
-      const response = await changePassword(parsed.data).unwrap();
+      const response = await changePasswordAction(parsed.data);
 
-      if (!response?.success) {
-        toast.error(response?.message ?? "Unable to update the password.");
+      if (!response.success) {
+        toast.error(response.message);
         return;
       }
-
-      setWithExpiry({
-        key: "userLogin",
-        value: response.loggedInUser,
-        timeInHours: 7
-      });
 
       toast.success(response.message);
       router.replace(
         response.loggedInUser?.role === "admin" ? "/dashboard" : "/user-dashboard"
       );
-      router.refresh();
-    } catch (error) {
-      const message =
-        (error as { data?: { message?: string } })?.data?.message ??
-        "Unable to update the password right now.";
-      toast.error(message);
+    } catch {
+      toast.error("Unable to update the password right now.");
     } finally {
       setIsSubmitting(false);
     }
@@ -135,7 +123,7 @@ const ChangePassword = () => {
               <ArrowLeft size={16} />
               Back to dashboard
             </Link>
-            <UserLoginButton />
+            <UserLoginButton user={user} />
           </div>
         </header>
 
@@ -146,16 +134,16 @@ const ChangePassword = () => {
                 <KeyRound size={22} />
               </span>
               <h1 className="mt-4 text-2xl font-bold tracking-tight text-gray-900">
-                {user?.mustChangePassword ? "Set a new password" : "Change password"}
+                {user.mustChangePassword ? "Set a new password" : "Change password"}
               </h1>
               <p className="mt-2 text-sm leading-6 text-gray-500">
-                {user?.mustChangePassword
+                {user.mustChangePassword
                   ? "Your account is using a temporary password. Choose a new password to continue to your dashboard."
                   : "Use a strong password you have not used before on this account."}
               </p>
             </div>
 
-            {user?.mustChangePassword && (
+            {user.mustChangePassword && (
               <div className="mb-6 flex gap-3 rounded-xl border border-green-200 bg-green-50 p-4">
                 <ShieldCheck size={18} className="mt-0.5 shrink-0 text-green-800" />
                 <p className="text-xs leading-5 text-green-900">

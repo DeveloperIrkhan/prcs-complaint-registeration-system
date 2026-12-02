@@ -1,4 +1,5 @@
 "use client";
+
 import {
   Table,
   TableBody,
@@ -7,16 +8,18 @@ import {
   TableHeader,
   TableRow
 } from "@/components/ui/table";
-import { useUserStore } from "@/features/UserStore";
 import { complaintPriority } from "@/enums/complaintPriority";
 import { complaintStatus } from "@/enums/complaintStatus";
 import { IComplaint } from "@/interfaces/interfaces";
+import type { TeamMember } from "@/lib/types";
 import { ChevronLeft, ChevronRight, Eye, Search } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { useEffect, useMemo, useState } from "react";
 
 interface ComplaintsTableProps {
   complaints: IComplaint[];
+  members: TeamMember[];
 }
 
 const pageSize = 10;
@@ -36,25 +39,54 @@ const statusStyles: Record<string, string> = {
   [complaintStatus.closed]: "bg-green-100 text-green-800"
 };
 
-const ComplaintsTable = ({ complaints }: ComplaintsTableProps) => {
-  const { users } = useUserStore();
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [page, setPage] = useState(1);
+const ComplaintsTable = ({ complaints, members }: ComplaintsTableProps) => {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const query = searchParams.get("q") ?? "";
+  const statusFilter = searchParams.get("status") ?? "all";
+  const pageParam = Number(searchParams.get("page") ?? "1");
+  const page =
+    Number.isFinite(pageParam) && pageParam > 0 ? Math.floor(pageParam) : 1;
+
+  const [searchInput, setSearchInput] = useState(query);
 
   useEffect(() => {
-    setPage(1);
-  }, [search, statusFilter]);
+    setSearchInput(query);
+  }, [query]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const nextQuery = searchInput.trim();
+
+      if (nextQuery === query) return;
+
+      const params = new URLSearchParams(searchParams.toString());
+
+      if (nextQuery) params.set("q", nextQuery);
+      else params.delete("q");
+
+      params.delete("page");
+
+      const next = params.toString();
+      router.replace(next ? `${pathname}?${next}` : pathname, {
+        scroll: false
+      });
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchInput, query, pathname, router, searchParams]);
 
   const userNames = useMemo(() => {
-    return users.reduce<Record<string, string>>((lookup, user) => {
-      if (user._id) lookup[user._id] = user.name;
+    return members.reduce<Record<string, string>>((lookup, user) => {
+      lookup[user._id] = user.name;
       return lookup;
     }, {});
-  }, [users]);
+  }, [members]);
 
   const filteredComplaints = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const search = query.toLowerCase();
 
     return [...complaints]
       .filter((item) => {
@@ -62,7 +94,7 @@ const ComplaintsTable = ({ complaints }: ComplaintsTableProps) => {
           return false;
         }
 
-        if (!query) return true;
+        if (!search) return true;
 
         const assignedName = item.assignedTo
           ? userNames[item.assignedTo] ?? ""
@@ -76,14 +108,14 @@ const ComplaintsTable = ({ complaints }: ComplaintsTableProps) => {
           assignedName
         ]
           .filter(Boolean)
-          .some((value) => value?.toLowerCase().includes(query));
+          .some((value) => value?.toLowerCase().includes(search));
       })
       .sort(
         (a, b) =>
           new Date(b.registrationTime).getTime() -
           new Date(a.registrationTime).getTime()
       );
-  }, [complaints, search, statusFilter, userNames]);
+  }, [complaints, query, statusFilter, userNames]);
 
   const totalPages = Math.max(1, Math.ceil(filteredComplaints.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -91,6 +123,18 @@ const ComplaintsTable = ({ complaints }: ComplaintsTableProps) => {
     (currentPage - 1) * pageSize,
     currentPage * pageSize
   );
+
+  const updateParams = (updates: Record<string, string | null>) => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    Object.entries(updates).forEach(([key, value]) => {
+      if (value === null || value === "") params.delete(key);
+      else params.set(key, value);
+    });
+
+    const next = params.toString();
+    router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false });
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -102,8 +146,8 @@ const ComplaintsTable = ({ complaints }: ComplaintsTableProps) => {
           />
           <input
             type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Search complaints"
             className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm text-gray-800 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-100"
           />
@@ -111,7 +155,12 @@ const ComplaintsTable = ({ complaints }: ComplaintsTableProps) => {
 
         <select
           value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value)}
+          onChange={(event) =>
+            updateParams({
+              status: event.target.value === "all" ? null : event.target.value,
+              page: null
+            })
+          }
           className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-100 sm:w-48"
         >
           <option value="all">All statuses</option>
@@ -223,7 +272,7 @@ const ComplaintsTable = ({ complaints }: ComplaintsTableProps) => {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setPage((value) => Math.max(1, value - 1))}
+            onClick={() => updateParams({ page: String(currentPage - 1) })}
             disabled={currentPage === 1}
             className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 font-medium text-gray-700 transition hover:border-green-700 hover:text-green-800 disabled:cursor-not-allowed disabled:opacity-40"
           >
@@ -234,9 +283,7 @@ const ComplaintsTable = ({ complaints }: ComplaintsTableProps) => {
           </span>
           <button
             type="button"
-            onClick={() =>
-              setPage((value) => Math.min(totalPages, value + 1))
-            }
+            onClick={() => updateParams({ page: String(currentPage + 1) })}
             disabled={currentPage === totalPages}
             className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 font-medium text-gray-700 transition hover:border-green-700 hover:text-green-800 disabled:cursor-not-allowed disabled:opacity-40"
           >

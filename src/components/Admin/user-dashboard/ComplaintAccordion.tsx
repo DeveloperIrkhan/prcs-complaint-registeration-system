@@ -1,14 +1,19 @@
 "use client";
+
+import {
+  sendMessageAction,
+  updateComplaintStatusAction
+} from "@/actions/complaints";
 import Conversation from "@/components/Admin/Conversation";
 import Spinner from "@/components/Spinner/Spinner";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger
 } from "@/components/ui/accordion";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -17,18 +22,15 @@ import {
   SelectValue
 } from "@/components/ui/select";
 import { complaintStatus } from "@/enums/complaintStatus";
-import {
-  useGetAllMessagesQuery,
-  useSendMessageMutation,
-  useUpdateComplaintStatusMutation
-} from "@/features/complaintApi";
-import { IComplaint } from "@/interfaces/interfaces";
+import { IComplaint, IMessages } from "@/interfaces/interfaces";
 import { Send } from "lucide-react";
+import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
 interface ComplaintAccordionProps {
   complaint: IComplaint;
+  conversation: IMessages | null;
 }
 
 const statusColor = (status?: complaintStatus) => {
@@ -47,23 +49,26 @@ const statusColor = (status?: complaintStatus) => {
   }
 };
 
-const ComplaintAccordion = ({ complaint }: ComplaintAccordionProps) => {
+const ComplaintAccordion = ({
+  complaint,
+  conversation
+}: ComplaintAccordionProps) => {
+  const router = useRouter();
   const [status, setStatus] = useState<complaintStatus | "">(
     complaint.complaintStatus ?? ""
   );
+  const [messages, setMessages] = useState<IMessages | null>(conversation);
   const [inputComment, setInputComment] = useState("");
   const [isSending, setIsSending] = useState(false);
-
-  const { data, isFetching } = useGetAllMessagesQuery({
-    complaintId: complaint._id
-  });
-  const [sendMessage] = useSendMessageMutation();
-  const [updateComplaintStatus, { isLoading: isUpdating }] =
-    useUpdateComplaintStatusMutation();
+  const [isUpdating, setIsUpdating] = useState(false);
 
   useEffect(() => {
     setStatus(complaint.complaintStatus ?? "");
   }, [complaint.complaintStatus]);
+
+  useEffect(() => {
+    setMessages(conversation);
+  }, [conversation]);
 
   const handleUpdate = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -73,19 +78,24 @@ const ComplaintAccordion = ({ complaint }: ComplaintAccordionProps) => {
       return;
     }
 
+    setIsUpdating(true);
+
     try {
-      const response = await updateComplaintStatus({
+      const response = await updateComplaintStatusAction({
         complaintId: complaint._id,
         complaintStatus: status
-      }).unwrap();
+      });
 
       if (response.success) {
         toast.success(response.message, { autoClose: 2000 });
+        router.refresh();
       } else {
         toast.error(response.message, { autoClose: 2000 });
       }
     } catch {
       toast.error("Could not update the complaint status.");
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -95,13 +105,19 @@ const ComplaintAccordion = ({ complaint }: ComplaintAccordionProps) => {
     setIsSending(true);
 
     try {
-      await sendMessage({
+      const response = await sendMessageAction({
         complaintId: complaint._id,
         message: inputComment.trim()
-      }).unwrap();
+      });
 
+      if (!response.success) {
+        toast.error(response.message);
+        return;
+      }
+
+      setMessages(response.conversation);
       setInputComment("");
-      toast.success("Message sent.");
+      toast.success(response.message);
     } catch {
       toast.error("Could not send the message.");
     } finally {
@@ -111,13 +127,14 @@ const ComplaintAccordion = ({ complaint }: ComplaintAccordionProps) => {
 
   const registeredAt = new Date(complaint.registrationTime);
   const canSend = inputComment.trim().length > 0 && !isSending;
+  const displayStatus = status || complaint.complaintStatus;
 
   return (
     <Accordion
       type="single"
       collapsible
       className={`rounded-lg border px-4 transition ${statusColor(
-        complaint.complaintStatus
+        displayStatus
       )}`}
     >
       {(isUpdating || isSending) && <Spinner />}
@@ -128,7 +145,7 @@ const ComplaintAccordion = ({ complaint }: ComplaintAccordionProps) => {
               {complaint.complaint}
             </span>
             <span className="shrink-0 rounded bg-white/70 px-2 py-1 text-xs font-semibold capitalize text-gray-700">
-              {complaint.complaintStatus?.replace("_", " ") ?? "Unknown"}
+              {displayStatus?.replace("_", " ") ?? "Unknown"}
             </span>
           </div>
         </AccordionTrigger>
@@ -218,13 +235,7 @@ const ComplaintAccordion = ({ complaint }: ComplaintAccordionProps) => {
                 <p className="text-lg font-semibold text-green-800">Messages</p>
 
                 <div className="mt-2">
-                  {isFetching ? (
-                    <p className="py-6 text-center text-sm text-gray-500">
-                      Loading messages...
-                    </p>
-                  ) : (
-                    <Conversation messages={data?.conversation ?? null} />
-                  )}
+                  <Conversation messages={messages} />
                 </div>
 
                 <div className="mt-4 flex items-center gap-3 border-t border-gray-100 pt-3">

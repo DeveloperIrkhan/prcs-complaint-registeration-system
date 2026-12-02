@@ -1,11 +1,12 @@
-"use client";
 import ComplaintsTable from "@/components/Admin/ComplaintsTable";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { complaintStatus } from "@/enums/complaintStatus";
-import { useComplaintStore } from "@/features/store";
+import { getSessionUser } from "@/lib/auth";
+import { listComplaints } from "@/services/complaints.service";
+import { getTeamMembers } from "@/services/users.service";
 import { IComplaint } from "@/interfaces/interfaces";
-import { useParams } from "next/navigation";
-import React, { useMemo } from "react";
+import { redirect } from "next/navigation";
+import React, { Suspense } from "react";
 
 const titleForStatus = (status: string) => {
   switch (status) {
@@ -22,37 +23,50 @@ const titleForStatus = (status: string) => {
   }
 };
 
-const Page = () => {
-  const params = useParams();
-  const status = String(params?.status ?? "all");
-  const { complaints } = useComplaintStore();
+const filterByStatus = (complaints: IComplaint[], status: string) => {
+  switch (status) {
+    case complaintStatus.closed:
+    case complaintStatus.resolved:
+      return complaints.filter(
+        (item) =>
+          item.complaintStatus === complaintStatus.closed ||
+          item.complaintStatus === complaintStatus.resolved
+      );
+    case complaintStatus.pending:
+    case complaintStatus.incomplete:
+      return complaints.filter(
+        (item) =>
+          item.complaintStatus === complaintStatus.pending ||
+          item.complaintStatus === complaintStatus.incomplete
+      );
+    case complaintStatus.in_progress:
+      return complaints.filter(
+        (item) => item.complaintStatus === complaintStatus.in_progress
+      );
+    case "all":
+      return complaints;
+    default:
+      return [];
+  }
+};
 
-  const filteredComplaints = useMemo<IComplaint[]>(() => {
-    switch (status) {
-      case complaintStatus.closed:
-      case complaintStatus.resolved:
-        return complaints.filter(
-          (item) =>
-            item.complaintStatus === complaintStatus.closed ||
-            item.complaintStatus === complaintStatus.resolved
-        );
-      case complaintStatus.pending:
-      case complaintStatus.incomplete:
-        return complaints.filter(
-          (item) =>
-            item.complaintStatus === complaintStatus.pending ||
-            item.complaintStatus === complaintStatus.incomplete
-        );
-      case complaintStatus.in_progress:
-        return complaints.filter(
-          (item) => item.complaintStatus === complaintStatus.in_progress
-        );
-      case "all":
-        return complaints;
-      default:
-        return [];
-    }
-  }, [complaints, status]);
+const Page = async ({
+  params
+}: {
+  params: Promise<{ status: string }>;
+}) => {
+  const session = await getSessionUser();
+
+  if (!session) redirect("/auth");
+
+  const { status } = await params;
+
+  const [complaints, members] = await Promise.all([
+    listComplaints(session),
+    getTeamMembers(session.role)
+  ]);
+
+  const filteredComplaints = filterByStatus(complaints, status);
 
   return (
     <div className="flex h-full w-full flex-col px-1 py-2">
@@ -64,7 +78,15 @@ const Page = () => {
         textColor="text-green-800"
       />
 
-      <ComplaintsTable complaints={filteredComplaints} />
+      <Suspense
+        fallback={
+          <p className="py-10 text-center text-sm text-gray-500">
+            Loading complaints...
+          </p>
+        }
+      >
+        <ComplaintsTable complaints={filteredComplaints} members={members} />
+      </Suspense>
     </div>
   );
 };

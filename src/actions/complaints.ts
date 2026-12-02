@@ -1,0 +1,290 @@
+"use server";
+
+import { SenderType } from "@/enums/SenderType";
+import { complaintPriority } from "@/enums/complaintPriority";
+import { complaintStatus } from "@/enums/complaintStatus";
+import { sendEmailAsync } from "@/helpers/EmailSend";
+import { getSessionUser } from "@/lib/auth";
+import ConnectDbAsync from "@/lib/DbConnection";
+import {
+  complaintRegistrationSchema,
+  firstValidationError
+} from "@/lib/validation";
+import Complaint from "@/models/complaint.model";
+import {
+  appendComplaintMessage,
+  findComplaintOwner,
+  registerComplaint,
+  updateComplaintAssignment,
+  updateComplaintStatus
+} from "@/services/complaints.service";
+import { revalidatePath } from "next/cache";
+import mongoose from "mongoose";
+
+function revalidateComplaintViews() {
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/manage-complaints");
+  revalidatePath("/dashboard/view-complaints/[status]", "page");
+  revalidatePath("/user-dashboard");
+}
+
+export async function registerComplaintAction(input: {
+  name: string;
+  email: string;
+  phone?: string;
+  designation?: string;
+  department: string;
+  complaintType: string;
+  complaint: string;
+}) {
+  const parsed = complaintRegistrationSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return { success: false as const, message: firstValidationError(parsed.error) };
+  }
+
+  try {
+    const complaint = await registerComplaint(parsed.data);
+
+    revalidateComplaintViews();
+
+    try {
+      await sendEmailAsync({
+        userEmail: parsed.data.email,
+        emailType: "Tracking",
+        trackingId: complaint._id
+      });
+
+      return {
+        success: true as const,
+        message: "Complaint registered successfully.",
+        trackingId: complaint._id,
+        emailSent: true,
+        emailMessage: "A tracking link has been emailed to you."
+      };
+    } catch {
+      return {
+        success: true as const,
+        message: "Complaint registered successfully.",
+        trackingId: complaint._id,
+        emailSent: false,
+        emailMessage:
+          "The complaint was saved, but the tracking email could not be sent."
+      };
+    }
+  } catch {
+    return {
+      success: false as const,
+      message: "Unable to register the complaint right now. Please try again."
+    };
+  }
+}
+
+export async function updateComplaintAction(input: {
+  complaintId: string;
+  priority: complaintPriority;
+  assignedTo: string;
+}) {
+  const session = await getSessionUser();
+
+  if (!session) {
+    return { success: false as const, message: "Please sign in to continue." };
+  }
+
+  if (session.role !== "admin") {
+    return {
+      success: false as const,
+      message: "You are not allowed to perform this action."
+    };
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(input.complaintId)) {
+    return { success: false as const, message: "Invalid complaint id." };
+  }
+
+  if (!Object.values(complaintPriority).includes(input.priority)) {
+    return {
+      success: false as const,
+      message: "Please select a valid priority."
+    };
+  }
+
+  if (input.assignedTo && !mongoose.Types.ObjectId.isValid(input.assignedTo)) {
+    return {
+      success: false as const,
+      message: "Please select a valid team member."
+    };
+  }
+
+  try {
+    const complaint = await updateComplaintAssignment(input.complaintId, {
+      priority: input.priority,
+      assignedTo: input.assignedTo || null
+    });
+
+    if (!complaint) {
+      return { success: false as const, message: "Complaint not found." };
+    }
+
+    revalidateComplaintViews();
+
+    return {
+      success: true as const,
+      message: "Complaint updated successfully.",
+      complaint
+    };
+  } catch {
+    return {
+      success: false as const,
+      message: "Unable to update the complaint."
+    };
+  }
+}
+
+export async function updateComplaintStatusAction(input: {
+  complaintId: string;
+  complaintStatus: complaintStatus;
+}) {
+  const session = await getSessionUser();
+
+  if (!session) {
+    return { success: false as const, message: "Please sign in to continue." };
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(input.complaintId)) {
+    return { success: false as const, message: "Invalid complaint id." };
+  }
+
+  if (!Object.values(complaintStatus).includes(input.complaintStatus)) {
+    return {
+      success: false as const,
+      message: "Please select a valid status."
+    };
+  }
+
+  try {
+    const owner = await findComplaintOwner(input.complaintId);
+
+    if (!owner) {
+      return { success: false as const, message: "Complaint not found." };
+    }
+
+    const isOwner = owner.assignedTo === session.id;
+
+    if (session.role !== "admin" && !isOwner) {
+      return {
+        success: false as const,
+        message: "You are not allowed to perform this action."
+      };
+    }
+
+    const complaint = await updateComplaintStatus(
+      input.complaintId,
+      input.complaintStatus
+    );
+
+    if (!complaint) {
+      return { success: false as const, message: "Complaint not found." };
+    }
+
+    revalidateComplaintViews();
+
+    return {
+      success: true as const,
+      message: "Complaint status updated.",
+      complaint
+    };
+  } catch {
+    return {
+      success: false as const,
+      message: "Unable to update the complaint status."
+    };
+  }
+}
+
+export async function sendMessageAction(input: {
+  complaintId: string;
+  message: string;
+}) {
+  const session = await getSessionUser();
+
+  if (!session) {
+    return { success: false as const, message: "Please sign in to continue." };
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(input.complaintId)) {
+    return { success: false as const, message: "Invalid complaint id." };
+  }
+
+  if (typeof input.message !== "string" || !input.message.trim()) {
+    return { success: false as const, message: "Message cannot be empty." };
+  }
+
+  try {
+    const owner = await findComplaintOwner(input.complaintId);
+
+    if (!owner) {
+      return { success: false as const, message: "Complaint not found." };
+    }
+
+    const isOwner = owner.assignedTo === session.id;
+
+    if (session.role !== "admin" && !isOwner) {
+      return {
+        success: false as const,
+        message: "You are not allowed to perform this action."
+      };
+    }
+
+    const conversation = await appendComplaintMessage(
+      input.complaintId,
+      input.message,
+      session.role === "admin" ? SenderType.isAdmin : SenderType.isTechnician
+    );
+
+    revalidatePath(`/dashboard/view-complaint/${input.complaintId}`);
+
+    return {
+      success: true as const,
+      message: "Message sent.",
+      conversation
+    };
+  } catch {
+    return {
+      success: false as const,
+      message: "Unable to send the message."
+    };
+  }
+}
+
+export async function sendTrackingEmailAction(trackingId: string) {
+  if (!trackingId || !mongoose.Types.ObjectId.isValid(trackingId)) {
+    return { success: false as const, message: "Invalid tracking id." };
+  }
+
+  try {
+    await ConnectDbAsync();
+
+    const complaint = await Complaint.findById(trackingId).select("email");
+
+    if (!complaint) {
+      return { success: false as const, message: "Complaint not found." };
+    }
+
+    await sendEmailAsync({
+      userEmail: complaint.email,
+      emailType: "Tracking",
+      trackingId
+    });
+
+    return {
+      success: true as const,
+      message: "Tracking email sent successfully."
+    };
+  } catch {
+    return {
+      success: false as const,
+      message: "Unable to send the email right now."
+    };
+  }
+}

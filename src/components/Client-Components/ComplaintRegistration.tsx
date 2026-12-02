@@ -1,11 +1,8 @@
 "use client";
+import { registerComplaintAction } from "@/actions/complaints";
 import { images } from "@/app/Images";
 import PublicPageShell from "@/components/Public/PublicPageShell";
 import { ComplaintType } from "@/enums/ComplaintType/ComplaintType";
-import {
-  useRegisterComplaintMutation,
-  useSendComplaintEmailMutation
-} from "@/features/complaintApi";
 import {
   complaintRegistrationSchema,
   firstValidationError
@@ -69,13 +66,7 @@ const ComplaintRegistration = () => {
   const [complaint, setComplaint] = useState("");
   const [trackingId, setTrackingId] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const [registerComplaint, { isLoading: isRegistering }] =
-    useRegisterComplaintMutation();
-  const [sendComplaintEmail, { isLoading: isSendingEmail }] =
-    useSendComplaintEmailMutation();
-
-  const isBusy = isRegistering || isSendingEmail;
+  const [isBusy, setIsBusy] = useState(false);
 
   const clearErrors = () => {
     if (Object.keys(errors).length > 0) setErrors({});
@@ -125,44 +116,37 @@ const ComplaintRegistration = () => {
     }
 
     clearErrors();
-
-    const formData = new FormData();
-    Object.entries(parsed.data).forEach(([key, value]) => {
-      formData.append(key, String(value ?? ""));
-    });
+    setIsBusy(true);
 
     try {
-      const response = await registerComplaint(formData).unwrap();
+      const response = await registerComplaintAction({
+        name: parsed.data.name,
+        email: parsed.data.email,
+        phone: parsed.data.phone,
+        designation: parsed.data.designation,
+        department: parsed.data.department,
+        complaintType: parsed.data.complaintType,
+        complaint: parsed.data.complaint
+      });
 
       if (!response.success) {
         toast.error(response.message || "Could not register the complaint.");
         return;
       }
 
-      const id = response.complaint?._id;
       toast.success(response.message || "Complaint registered successfully.");
-      setTrackingId(id);
+      setTrackingId(response.trackingId);
       resetForm();
 
-      if (id) {
-        try {
-          const emailResponse = await sendComplaintEmail({
-            userEmail: parsed.data.email,
-            emailType: "Tracking",
-            trackingId: id
-          }).unwrap();
-
-          if (emailResponse.success) {
-            toast.success(emailResponse.message || "Tracking email sent.");
-          } else {
-            toast.error(emailResponse.message || "Tracking email was not sent.");
-          }
-        } catch {
-          toast.error("The complaint was saved, but the tracking email failed.");
-        }
+      if (response.emailSent) {
+        toast.success(response.emailMessage || "Tracking email sent.");
+      } else {
+        toast.error(response.emailMessage || "Tracking email was not sent.");
       }
     } catch {
       toast.error("Could not register the complaint. Please try again.");
+    } finally {
+      setIsBusy(false);
     }
   };
 
@@ -440,7 +424,7 @@ const ComplaintRegistration = () => {
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-900 disabled:cursor-not-allowed disabled:bg-green-800/60"
                   >
                     {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {isRegistering ? "Registering complaint" : "Register complaint"}
+                    {isBusy ? "Registering complaint" : "Register complaint"}
                     {!isBusy && <ArrowRight size={16} />}
                   </button>
                 </form>
@@ -448,7 +432,7 @@ const ComplaintRegistration = () => {
             )}
           </section>
 
-          <aside className="relative hidden overflow-hidden rounded-3xl bg-gradient-to-br from-green-800 via-green-900 to-black p-8 text-white lg:block lg:sticky lg:top-24">
+          <aside className="relative hidden overflow-hidden rounded-3xl bg-linear-to-tr from-green-800 via-green-900 to-black p-8 text-white lg:block lg:sticky lg:top-24">
             <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
             <div className="pointer-events-none absolute -bottom-28 -left-20 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
 
@@ -483,17 +467,6 @@ const ComplaintRegistration = () => {
                   </div>
                 ))}
               </div>
-
-              <div className="mt-8 overflow-hidden rounded-2xl border border-white/15 bg-white/10 p-3">
-                <Image
-                  src={images.ComplaintPicture}
-                  alt="Complaint registration illustration"
-                  width={420}
-                  height={280}
-                  className="h-auto w-full rounded-xl object-cover"
-                />
-              </div>
-
               <div className="mt-6 rounded-2xl bg-black p-5">
                 <p className="text-sm leading-6 text-gray-200">
                   After submission, check your email for the tracking link and use

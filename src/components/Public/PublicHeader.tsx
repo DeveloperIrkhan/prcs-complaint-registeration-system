@@ -1,25 +1,17 @@
 "use client";
 
+import { getSessionAction, signOutAction } from "@/actions/auth";
 import { images } from "@/app/Images";
-import { complaintsApi } from "@/features/complaintApi";
-import { useComplaintStore } from "@/features/store";
-import { useSignOutMutation, userApi } from "@/features/UserAPI";
-import { useUserStore } from "@/features/UserStore";
-import { getWithExpiry } from "@/helpers/storageHelper";
+import type { SessionUser } from "@/lib/types";
 import { LogOut } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
 import { toast } from "react-toastify";
 
 type PublicHeaderProps = {
   active?: "home" | "track" | "register";
-};
-
-type SessionUser = {
-  role?: string;
 };
 
 const navigation = [
@@ -30,31 +22,46 @@ const navigation = [
 
 const PublicHeader = ({ active }: PublicHeaderProps) => {
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
-  const [signOutRequest, { isLoading }] = useSignOutMutation();
-  const dispatch = useDispatch();
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
-    setSessionUser(getWithExpiry<SessionUser>("userLogin"));
+    let isMounted = true;
+
+    getSessionAction()
+      .then((user) => {
+        if (isMounted) setSessionUser(user);
+      })
+      .catch(() => {
+        if (isMounted) setSessionUser(null);
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const dashboardHref =
     sessionUser?.role === "admin" ? "/dashboard" : "/user-dashboard";
 
   const handleSignOut = async () => {
+    setIsSigningOut(true);
+
     try {
-      const response = await signOutRequest().unwrap();
-      localStorage.removeItem("userLogin");
-      useComplaintStore.getState().setComplaints([]);
-      useUserStore.getState().setUsers([]);
-      dispatch(complaintsApi.util.resetApiState());
-      dispatch(userApi.util.resetApiState());
+      const response = await signOutAction();
+
+      if (!response.success) {
+        toast.error(response.message);
+        return;
+      }
+
       setSessionUser(null);
-      toast.success(response.message ?? "Signed out successfully.");
+      toast.success(response.message);
       router.replace("/auth");
-      router.refresh();
     } catch {
       toast.error("Unable to sign out. Please try again.");
+    } finally {
+      setIsSigningOut(false);
     }
   };
 
@@ -107,11 +114,11 @@ const PublicHeader = ({ active }: PublicHeaderProps) => {
               <button
                 type="button"
                 onClick={handleSignOut}
-                disabled={isLoading}
+                disabled={isSigningOut}
                 className="inline-flex items-center gap-2 rounded-lg bg-green-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-900 disabled:cursor-not-allowed disabled:bg-green-800/60"
               >
                 <LogOut size={16} />
-                {isLoading ? "Signing out" : "Logout"}
+                {isSigningOut ? "Signing out" : "Logout"}
               </button>
             </>
           ) : (

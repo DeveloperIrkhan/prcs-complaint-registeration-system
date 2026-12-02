@@ -3,7 +3,7 @@ import { complaintStatus } from "@/enums/complaintStatus";
 import { ComplaintType } from "@/enums/ComplaintType/ComplaintType";
 import { SenderType } from "@/enums/SenderType";
 import { userRole } from "@/enums/userRole";
-import { Types } from "mongoose";
+import type { Types } from "mongoose";
 
 //complaint registration interface
 export interface IComplaintModels {

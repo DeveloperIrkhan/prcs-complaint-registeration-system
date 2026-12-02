@@ -1,19 +1,15 @@
-"use client";
 import PublicPageShell from "@/components/Public/PublicPageShell";
 import { complaintStatus } from "@/enums/complaintStatus";
-import { useGetComplaintByIdQuery } from "@/features/complaintApi";
-import { IComplaint } from "@/interfaces/interfaces";
+import { findPublicComplaint } from "@/services/complaints.service";
 import {
   ArrowRight,
   CheckCircle2,
   Clock3,
   FileText,
-  Loader2,
   Search,
   ShieldCheck
 } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import React from "react";
 
 const statusSteps = [
@@ -76,41 +72,15 @@ const Detail = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-const Page = () => {
-  const params = useParams();
-  const trackingId = params?.trackingId as string;
+const Page = async ({
+  params
+}: {
+  params: Promise<{ trackingId: string }>;
+}) => {
+  const { trackingId } = await params;
+  const complaint = await findPublicComplaint(trackingId);
 
-  const { data, isLoading, isFetching, isError } = useGetComplaintByIdQuery(
-    { trackingId },
-    { skip: !trackingId }
-  );
-
-  const complaint: IComplaint | undefined = data?.registeredComplaint;
-  const status = complaint?.complaintStatus ?? "";
-  const currentStatusIndex = status
-    ? statusSteps.findIndex((step) => step.value.toLowerCase() === status.toLowerCase())
-    : -1;
-  const progress =
-    currentStatusIndex >= 0
-      ? ((currentStatusIndex + 1) / statusSteps.length) * 100
-      : 0;
-
-  if (isLoading) {
-    return (
-      <PublicPageShell active="track">
-        <div className="mx-auto max-w-3xl px-4 py-20">
-          <div className="rounded-3xl border border-gray-200 bg-white p-10 text-center shadow-sm">
-            <Loader2 className="mx-auto h-8 w-8 animate-spin text-green-800" />
-            <p className="mt-4 text-sm font-medium text-gray-600">
-              Looking up your complaint...
-            </p>
-          </div>
-        </div>
-      </PublicPageShell>
-    );
-  }
-
-  if (isError || !complaint) {
+  if (!complaint) {
     return (
       <PublicPageShell active="track">
         <div className="mx-auto max-w-3xl px-4 py-16 md:py-20">
@@ -148,6 +118,17 @@ const Page = () => {
     );
   }
 
+  const status = complaint.complaintStatus ?? "";
+  const currentStatusIndex = status
+    ? statusSteps.findIndex(
+        (step) => step.value.toLowerCase() === status.toLowerCase()
+      )
+    : -1;
+  const progress =
+    currentStatusIndex >= 0
+      ? ((currentStatusIndex + 1) / statusSteps.length) * 100
+      : 0;
+
   return (
     <PublicPageShell active="track">
       <div className="bg-gray-50">
@@ -177,9 +158,6 @@ const Page = () => {
               >
                 {formatLabel(status)}
               </span>
-              {isFetching && (
-                <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
-              )}
               <Link
                 href="/complaint-tracking"
                 className="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:border-green-700 hover:text-green-800"
@@ -283,7 +261,10 @@ const Page = () => {
               </div>
 
               <div className="mt-6 grid gap-5 sm:grid-cols-2">
-                <Detail label="Complaint type" value={formatLabel(complaint.complaintType)} />
+                <Detail
+                  label="Complaint type"
+                  value={formatLabel(complaint.complaintType)}
+                />
                 <Detail label="Department" value={complaint.department} />
                 <Detail label="Priority" value={formatLabel(complaint.priority)} />
                 <Detail
@@ -294,8 +275,14 @@ const Page = () => {
                       : "Waiting for assignment"
                   }
                 />
-                <Detail label="Registered on" value={formatDate(complaint.registrationTime)} />
-                <Detail label="Last updated" value={formatDate(complaint.updatedAt)} />
+                <Detail
+                  label="Registered on"
+                  value={formatDate(complaint.registrationTime)}
+                />
+                <Detail
+                  label="Last updated"
+                  value={formatDate(complaint.updatedAt)}
+                />
               </div>
             </section>
 

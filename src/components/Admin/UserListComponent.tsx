@@ -1,4 +1,9 @@
 "use client";
+
+import {
+  resetUserPasswordAction,
+  updateUserActiveAction
+} from "@/actions/auth";
 import CustomToggleButton from "@/components/CustomToggleButton";
 import Spinner from "@/components/Spinner/Spinner";
 import {
@@ -10,40 +15,57 @@ import {
   TableHeader,
   TableRow
 } from "@/components/ui/table";
-import { useResetUserPasswordMutation, useUpdateUserMutation } from "@/features/UserAPI";
-import { useUserStore } from "@/features/UserStore";
-import { getWithExpiry } from "@/helpers/storageHelper";
-import { IUser } from "@/interfaces/interfaces";
+import type { TeamMember } from "@/lib/types";
 import { Copy, KeyRound, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
-const UserListComponent = () => {
-  const { users } = useUserStore();
-  const [updateUser, { isLoading }] = useUpdateUserMutation();
-  const [resetUserPassword, { isLoading: isResetting }] = useResetUserPasswordMutation();
-  const [selectedUser, setSelectedUser] = useState<IUser | null>(null);
+type UserListComponentProps = {
+  users: TeamMember[];
+  currentUserId: string;
+};
+
+const UserListComponent = ({ users, currentUserId }: UserListComponentProps) => {
+  const router = useRouter();
+  const [rows, setRows] = useState(users);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<TeamMember | null>(null);
   const [temporaryPassword, setTemporaryPassword] = useState("");
-  const [currentUserId, setCurrentUserId] = useState("");
 
   useEffect(() => {
-    const session = getWithExpiry<{ _id: string }>("userLogin");
-    setCurrentUserId(session?._id ?? "");
-  }, []);
+    setRows(users);
+  }, [users]);
 
   const handleToggle = async (userId: string, isActive: boolean) => {
+    setIsUpdating(true);
+    setRows((current) =>
+      current.map((user) =>
+        user._id === userId ? { ...user, isActive } : user
+      )
+    );
+
     try {
-      const response = await updateUser({ userId, isActive }).unwrap();
+      const response = await updateUserActiveAction(userId, isActive);
+
+      if (!response.success) {
+        setRows(users);
+        toast.error(response.message, { autoClose: 2500 });
+        return;
+      }
+
       toast.success(response.message, { autoClose: 1500 });
-    } catch (error) {
-      const message =
-        (error as { data?: { message?: string } })?.data?.message ??
-        "Could not update the account.";
-      toast.error(message, { autoClose: 2000 });
+      router.refresh();
+    } catch {
+      setRows(users);
+      toast.error("Could not update the account.", { autoClose: 2000 });
+    } finally {
+      setIsUpdating(false);
     }
   };
 
-  const openResetDialog = (user: IUser) => {
+  const openResetDialog = (user: TeamMember) => {
     setSelectedUser(user);
     setTemporaryPassword("");
   };
@@ -57,10 +79,15 @@ const UserListComponent = () => {
   const handleResetPassword = async () => {
     if (!selectedUser?._id) return;
 
+    setIsResetting(true);
+
     try {
-      const response = await resetUserPassword({
-        userId: selectedUser._id
-      }).unwrap();
+      const response = await resetUserPasswordAction(selectedUser._id);
+
+      if (!response.success) {
+        toast.error(response.message, { autoClose: 2500 });
+        return;
+      }
 
       if (response.temporaryPassword) {
         setTemporaryPassword(response.temporaryPassword);
@@ -69,11 +96,12 @@ const UserListComponent = () => {
         toast.success(response.message, { autoClose: 4000 });
         setSelectedUser(null);
       }
-    } catch (error) {
-      const message =
-        (error as { data?: { message?: string } })?.data?.message ??
-        "Could not reset the password.";
-      toast.error(message, { autoClose: 2500 });
+
+      router.refresh();
+    } catch {
+      toast.error("Could not reset the password.", { autoClose: 2500 });
+    } finally {
+      setIsResetting(false);
     }
   };
 
@@ -88,7 +116,7 @@ const UserListComponent = () => {
 
   return (
     <div>
-      {(isLoading || isResetting) && <Spinner />}
+      {(isUpdating || isResetting) && <Spinner />}
 
       <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
         <Table>
@@ -111,8 +139,8 @@ const UserListComponent = () => {
           </TableHeader>
 
           <TableBody>
-            {users.length > 0 ? (
-              users.map((item) => (
+            {rows.length > 0 ? (
+              rows.map((item) => (
                 <TableRow key={item._id} className="hover:bg-green-50/60">
                   <TableCell className="max-w-[180px] truncate text-center font-medium text-gray-800">
                     {item.name}
@@ -139,7 +167,7 @@ const UserListComponent = () => {
                       <CustomToggleButton
                         isActive={item.isActive || false}
                         setIsActive={(status) =>
-                          handleToggle(item._id as string, status)
+                          handleToggle(item._id, status)
                         }
                       />
                     </div>

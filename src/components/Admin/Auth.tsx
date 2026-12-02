@@ -1,14 +1,6 @@
 "use client";
+import { signInAction, signUpAction } from "@/actions/auth";
 import { images } from "@/app/Images";
-import { complaintsApi } from "@/features/complaintApi";
-import { useComplaintStore } from "@/features/store";
-import {
-  useLoginUserMutation,
-  useRegisterUserMutation,
-  userApi
-} from "@/features/UserAPI";
-import { useUserStore } from "@/features/UserStore";
-import { setWithExpiry } from "@/helpers/storageHelper";
 import { firstValidationError, signInSchema, signUpSchema } from "@/lib/validation";
 import {
   ArrowRight,
@@ -24,7 +16,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { FormEvent, useState } from "react";
-import { useDispatch } from "react-redux";
 import { toast } from "react-toastify";
 import Spinner from "../Spinner/Spinner";
 
@@ -60,9 +51,6 @@ const Auth = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [loginUser] = useLoginUserMutation();
-  const [signupUser] = useRegisterUserMutation();
-  const dispatch = useDispatch();
   const router = useRouter();
 
   const passwordsDoNotMatch =
@@ -84,13 +72,6 @@ const Auth = () => {
     setShowConfirmPassword(false);
   };
 
-  const resetSessionState = () => {
-    useComplaintStore.getState().setComplaints([]);
-    useUserStore.getState().setUsers([]);
-    dispatch(complaintsApi.util.resetApiState());
-    dispatch(userApi.util.resetApiState());
-  };
-
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
 
@@ -110,21 +91,16 @@ const Auth = () => {
           return;
         }
 
-        const response = await loginUser(parsed.data).unwrap();
+        const response = await signInAction(parsed.data);
 
-        if (!response?.success) {
-          toast.error(response?.message ?? "Unable to sign in.");
+        if (!response.success) {
+          toast.error(response.message);
           return;
         }
 
-        resetSessionState();
-        setWithExpiry({
-          key: "userLogin",
-          value: response.loggedInUser,
-          timeInHours: 7
-        });
+        const loggedInUser = response.loggedInUser;
 
-        if (response.loggedInUser?.mustChangePassword) {
+        if (loggedInUser?.mustChangePassword) {
           toast.info("Set a new password before opening your dashboard.");
           router.replace("/change-password");
           return;
@@ -132,7 +108,7 @@ const Auth = () => {
 
         toast.success(response.message);
         router.replace(
-          response.loggedInUser?.role === "admin" ? "/dashboard" : "/user-dashboard"
+          loggedInUser?.role === "admin" ? "/dashboard" : "/user-dashboard"
         );
         return;
       }
@@ -149,25 +125,22 @@ const Auth = () => {
         return;
       }
 
-      const response = await signupUser({
+      const response = await signUpAction({
         name: parsed.data.name,
         email: parsed.data.email,
         phoneNo: parsed.data.phoneNo ?? "",
         password: parsed.data.password
-      }).unwrap();
+      });
 
-      if (!response?.success) {
-        toast.error(response?.message ?? "Unable to create the account.");
+      if (!response.success) {
+        toast.error(response.message);
         return;
       }
 
       toast.success(response.message);
       switchMode("login");
-    } catch (error) {
-      const message =
-        (error as { data?: { message?: string } })?.data?.message ??
-        "Something went wrong. Please try again.";
-      toast.error(message);
+    } catch {
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setIsSubmitting(false);
     }

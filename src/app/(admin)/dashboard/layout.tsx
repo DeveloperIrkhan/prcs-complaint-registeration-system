@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import ClientHydration from "@/components/ClientHydration";
 import SideBarComponent from "@/components/Admin/SideBarComponent";
 import Container from "@/components/ui/Container";
 import PageTitle from "@/components/ui/PageTitle";
 import UserLoginButton from "@/components/UserLoginButton";
+import { getSessionUser, toSessionUser } from "@/lib/auth";
+import { getSessionUserById } from "@/services/users.service";
+import { redirect } from "next/navigation";
 import React from "react";
 
 export const metadata: Metadata = {
@@ -14,14 +16,21 @@ export const metadata: Metadata = {
   }
 };
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children
 }: {
   children: React.ReactNode;
 }) {
+  const session = await getSessionUser();
+
+  if (!session) redirect("/auth");
+
+  const user = session.name
+    ? toSessionUser(session)
+    : await getSessionUserById(session.id);
+
   return (
     <div className="flex h-screen bg-gray-50">
-      <ClientHydration />
       <SideBarComponent />
 
       <div className="flex flex-1 flex-col overflow-hidden">
@@ -30,7 +39,7 @@ export default function DashboardLayout({
             Admin section
           </PageTitle>
 
-          <UserLoginButton />
+          <UserLoginButton user={user} />
         </header>
 
         <main className="flex-1 overflow-y-auto p-3">

@@ -1,50 +1,39 @@
 "use client";
-import { complaintsApi } from "@/features/complaintApi";
-import { useComplaintStore } from "@/features/store";
-import { useSignOutMutation, userApi } from "@/features/UserAPI";
-import { useUserStore } from "@/features/UserStore";
-import { getWithExpiry } from "@/helpers/storageHelper";
+
+import { signOutAction } from "@/actions/auth";
+import type { SessionUser } from "@/lib/types";
 import { KeyRound, LogOut, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
+import React, { useState } from "react";
 import { toast } from "react-toastify";
 import Spinner from "./Spinner/Spinner";
 
-interface SessionUser {
-  _id: string;
-  name: string;
-  email: string;
-  role: string;
-  mustChangePassword?: boolean;
-}
+type UserLoginButtonProps = {
+  user: SessionUser | null;
+};
 
-const UserLoginButton = () => {
-  const [user, setUser] = useState<SessionUser | null>(null);
-  const [signOutRequest, { isLoading }] = useSignOutMutation();
-  const dispatch = useDispatch();
+const UserLoginButton = ({ user }: UserLoginButtonProps) => {
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const router = useRouter();
 
-  useEffect(() => {
-    setUser(getWithExpiry<SessionUser>("userLogin"));
-  }, []);
-
   const handleSignOut = async () => {
+    setIsSigningOut(true);
+
     try {
-      const response = await signOutRequest().unwrap();
+      const response = await signOutAction();
 
-      localStorage.removeItem("userLogin");
-      useComplaintStore.getState().setComplaints([]);
-      useUserStore.getState().setUsers([]);
-      dispatch(complaintsApi.util.resetApiState());
-      dispatch(userApi.util.resetApiState());
+      if (!response.success) {
+        toast.error(response.message);
+        return;
+      }
 
-      toast.success(response.message ?? "Signed out successfully.");
+      toast.success(response.message);
       router.replace("/auth");
-      router.refresh();
     } catch {
       toast.error("Unable to sign out. Please try again.");
+    } finally {
+      setIsSigningOut(false);
     }
   };
 
@@ -58,7 +47,7 @@ const UserLoginButton = () => {
 
   return (
     <div className="group relative">
-      {isLoading && <Spinner />}
+      {isSigningOut && <Spinner />}
 
       <button
         type="button"
@@ -95,7 +84,8 @@ const UserLoginButton = () => {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-600"
+                disabled={isSigningOut}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
               >
                 <LogOut size={15} />
                 Sign out
