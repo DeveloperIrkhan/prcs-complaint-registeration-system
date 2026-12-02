@@ -3,14 +3,6 @@ export const images = {
   login: "/assets/login.png",
   icon: "/assets/Icon.png",
   Logo: "/assets/Logo.png",
-  addnewicon: "/assets/addnewicon.png",
-  complainticon: "/assets/complainticon.png",
-  completedicon: "/assets/completedicon.png",
-  managecomplainticon: "/assets/managecomplainticon.png",
-  pending: "/assets/pending.png",
-  processingicon: "/assets/processingicon.png",
-  mangetemicon: "/assets/mangetemicon.png",
-  workingicon: "/assets/workingicon.png",
   customerPng: "/assets/customerCarePNG.jpg",
   registeringComplaint: "/assets/complaintregisterpng.png",
   trackingComplaint: "/assets/TrackingComplaint.png",
@@ -19,6 +11,6 @@ export const images = {
   ComplaintPage: "/assets/complaintpage.png",
   MainPicture: "/assets/MainPicture.png",
   ComplaintPicture: "/assets/ComplaintPicture.png",
-  ComplaintTracking:"/assets/ComplaintTracking.png",
-  NotFound:"/assets/NotFound.webp"
+  ComplaintTracking: "/assets/ComplaintTracking.png",
+  NotFound: "/assets/NotFound.webp"
 };

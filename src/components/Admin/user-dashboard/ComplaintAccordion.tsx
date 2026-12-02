@@ -1,5 +1,6 @@
 "use client";
 import Conversation from "@/components/Admin/Conversation";
+import Spinner from "@/components/Spinner/Spinner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
@@ -119,6 +120,7 @@ const ComplaintAccordion = ({ complaint }: ComplaintAccordionProps) => {
         complaint.complaintStatus
       )}`}
     >
+      {(isUpdating || isSending) && <Spinner />}
       <AccordionItem value="complaint" className="border-none">
         <AccordionTrigger className="hover:no-underline">
           <div className="flex w-full items-center justify-between gap-4 pr-2 text-left">
@@ -229,11 +231,12 @@ const ComplaintAccordion = ({ complaint }: ComplaintAccordionProps) => {
                   <input
                     value={inputComment}
                     type="text"
+                    disabled={isSending}
                     onChange={(event) => setInputComment(event.target.value)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter") handleSend();
                     }}
-                    className="flex-1 rounded-full border border-gray-300 px-4 py-2 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-100"
+                    className="flex-1 rounded-full border border-gray-300 px-4 py-2 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-100 disabled:bg-gray-100"
                     placeholder="Type your message..."
                   />
                   <button

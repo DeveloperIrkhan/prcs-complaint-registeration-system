@@ -1,13 +1,13 @@
 "use client";
+
 import { images } from "@/app/Images";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, Menu, X } from "lucide-react";
+import { FileText, LayoutDashboard, Menu, Users, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React, { useState } from "react";
 import CollapsibleButton from "./CollapsibleButton";
-import Icon from "./Icon";
 
 const Brand = () => (
   <Link href="/dashboard" className="flex items-center gap-2 px-4 py-3">
@@ -44,7 +44,7 @@ const SideBarComponent = () => {
   const navigation = isTechnician ? (
     <nav className="p-2">
       <Link href="/user-dashboard" className={linkClassFor("/user-dashboard")}>
-        <Icon iconName={images.complainticon} /> My assigned complaints
+        <FileText size={20} className="text-green-800" /> My assigned complaints
       </Link>
     </nav>
   ) : (
@@ -58,7 +58,7 @@ const SideBarComponent = () => {
           href="/dashboard/manage-complaints"
           className={linkClassFor("/dashboard/manage-complaints")}
         >
-          <Icon iconName={images.complainticon} /> All complaints
+          <FileText size={20} className="text-green-800" /> All complaints
         </Link>
       </CollapsibleButton>
 
@@ -67,7 +67,7 @@ const SideBarComponent = () => {
           href="/dashboard/users/list-all-users"
           className={linkClassFor("/dashboard/users/list-all-users")}
         >
-          <Icon iconName={images.addnewicon} /> All members
+          <Users size={20} className="text-green-800" /> All members
         </Link>
       </CollapsibleButton>
     </nav>

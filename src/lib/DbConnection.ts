@@ -22,7 +22,12 @@ export default async function ConnectDbAsync() {
 
   if (!cache.promise) {
     cache.promise = mongoose.connect(url, {
-      dbName: "ticket-management-system"
+      dbName: "ticket-management-system",
+      maxPoolSize: 10,
+      minPoolSize: 1,
+      serverSelectionTimeoutMS: 10000,
+      connectTimeoutMS: 10000,
+      socketTimeoutMS: 45000
     });
   }
 

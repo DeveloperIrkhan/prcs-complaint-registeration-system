@@ -7,7 +7,7 @@ if (existsSync(".env")) {
 
 async function main() {
   const { default: mongoose } = await import("mongoose");
-  const { seedDefaultAdmin } = await import("../src/lib/seed");
+  const { seedDefaultAdmin } = await import("../seed");
 
   try {
     const result = await seedDefaultAdmin();

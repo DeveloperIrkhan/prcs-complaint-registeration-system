@@ -1,10 +1,10 @@
 "use client";
+
 import { cn } from "@/lib/utils";
-import React from "react";
-import { motion, useMotionValue, useTransform, animate } from "framer-motion";
-import { useEffect, useState } from "react";
-import Image, { StaticImageData } from "next/image";
+import { motion, animate, useMotionValue, useTransform } from "framer-motion";
+import { LucideIcon } from "lucide-react";
 import Link from "next/link";
+import React, { useEffect, useState } from "react";
 
 interface IDashboardCardProps {
   heading: string;
@@ -12,14 +12,17 @@ interface IDashboardCardProps {
   totalNumber: number;
   className?: string;
   status?: string;
-  Icon: string | StaticImageData;
+  icon: LucideIcon;
+  iconClassName?: string;
 }
+
 const DashboardCard = ({
   heading,
   text,
   totalNumber,
   className,
-  Icon,
+  icon: Icon,
+  iconClassName,
   status
 }: IDashboardCardProps) => {
   const count = useMotionValue(0);
@@ -46,27 +49,26 @@ const DashboardCard = ({
     <Link
       href={`/dashboard/view-complaints/${status ?? "all"}`}
       className={cn(
-        "group flex cursor-pointer flex-col items-center justify-center rounded-xl bg-gray-100 px-2 py-5 shadow-sm",
+        "group flex cursor-pointer flex-col items-center justify-center rounded-xl px-4 py-5 shadow-sm transition",
         className
       )}
     >
-      <div className="flex items-center gap-4">
-        {/* Left Side - Icon */}
-        <div className="flex">
-          <Image src={Icon} width={60} height={60} alt="icon" />
+      <div className="flex w-full items-center gap-4">
+        <div
+          className={cn(
+            "flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/70 text-current ring-1 ring-black/5",
+            iconClassName
+          )}
+        >
+          <Icon size={28} strokeWidth={1.8} />
         </div>
 
-        {/* Right Side - Text Content */}
-        <div className="flex flex-col text-start gap-2">
-          <motion.h2 className="text-xl md:text-3xl font-bold group-hover:text-white">
+        <div className="flex flex-col gap-1 text-start">
+          <motion.h2 className="text-2xl font-bold md:text-3xl">
             {displayNumber}
           </motion.h2>
-          <h2 className="md:text-xl font-medium group-hover:text-white">
-            {heading}
-          </h2>
-          <p className="text-[15px] tracking-wide group-hover:text-white">
-            {text}
-          </p>
+          <h3 className="text-base font-semibold md:text-lg">{heading}</h3>
+          <p className="text-sm opacity-80">{text}</p>
         </div>
       </div>
     </Link>

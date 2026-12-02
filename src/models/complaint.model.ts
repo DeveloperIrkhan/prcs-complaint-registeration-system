@@ -23,7 +23,7 @@ const complaintSchema = new mongoose.Schema(
     complaint: { type: String, required: [true, "complaint is requied must"] },
     assignedTo: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User", // Technician
+      ref: "User",
       default: null
     },
     priority: {
@@ -36,12 +36,15 @@ const complaintSchema = new mongoose.Schema(
       enum: Object.values(complaintStatus),
       default: complaintStatus.incomplete
     },
-   
     registrationTime: { type: Date, default: Date.now },
     completionTime: { type: Date, default: null }
   },
   { timestamps: true }
 );
+
+complaintSchema.index({ complaintStatus: 1, createdAt: -1 });
+complaintSchema.index({ assignedTo: 1, createdAt: -1 });
+complaintSchema.index({ email: 1 });
 
 const Complaint =
   mongoose.models.Complaint ||
