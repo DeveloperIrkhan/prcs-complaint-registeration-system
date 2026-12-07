@@ -54,7 +54,7 @@ const Page = () => {
 
   return (
     <PublicPageShell active="track">
-      <section className="overflow-hidden bg-gradient-to-b from-green-50 via-white to-white">
+      <section className="overflow-hidden bg-linear-to-b from-green-50 via-white to-white">
         <div className="mx-auto grid max-w-6xl gap-12 px-4 py-14 md:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:py-20">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-green-200 bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-green-800">

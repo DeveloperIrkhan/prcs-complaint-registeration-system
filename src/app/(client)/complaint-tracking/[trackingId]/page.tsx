@@ -1,5 +1,7 @@
 import PublicPageShell from "@/components/Public/PublicPageShell";
+import { complaintApprovalStatus } from "@/enums/complaintApprovalStatus";
 import { complaintStatus } from "@/enums/complaintStatus";
+import { ComplaintType } from "@/enums/ComplaintType/ComplaintType";
 import { findPublicComplaint } from "@/services/complaints.service";
 import {
   ArrowRight,
@@ -7,7 +9,7 @@ import {
   Clock3,
   FileText,
   Search,
-  ShieldCheck
+  ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
 import React from "react";
@@ -16,28 +18,28 @@ const statusSteps = [
   {
     value: complaintStatus.incomplete,
     label: "Received",
-    hint: "Complaint logged"
+    hint: "Complaint logged",
   },
   {
     value: complaintStatus.pending,
     label: "Under review",
-    hint: "Initial assessment"
+    hint: "Initial assessment",
   },
   {
     value: complaintStatus.in_progress,
     label: "In progress",
-    hint: "Officer assigned"
+    hint: "Officer assigned",
   },
   {
     value: complaintStatus.resolved,
     label: "Resolved",
-    hint: "Outcome recorded"
+    hint: "Outcome recorded",
   },
   {
     value: complaintStatus.closed,
     label: "Closed",
-    hint: "Case complete"
-  }
+    hint: "Case complete",
+  },
 ];
 
 const statusStyles: Record<string, string> = {
@@ -45,7 +47,7 @@ const statusStyles: Record<string, string> = {
   [complaintStatus.pending]: "bg-amber-50 text-amber-800 ring-amber-200",
   [complaintStatus.in_progress]: "bg-blue-50 text-blue-800 ring-blue-200",
   [complaintStatus.resolved]: "bg-green-50 text-green-800 ring-green-200",
-  [complaintStatus.closed]: "bg-black text-white ring-black"
+  [complaintStatus.closed]: "bg-black text-white ring-black",
 };
 
 const formatLabel = (value?: string | null) => {
@@ -68,12 +70,14 @@ const Detail = ({ label, value }: { label: string; value: string }) => (
     <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
       {label}
     </p>
-    <p className="mt-1.5 break-words text-sm font-medium text-gray-800">{value}</p>
+    <p className="mt-1.5 wrap-break-word text-sm font-medium text-gray-800">
+      {value}
+    </p>
   </div>
 );
 
 const Page = async ({
-  params
+  params,
 }: {
   params: Promise<{ trackingId: string }>;
 }) => {
@@ -92,8 +96,9 @@ const Page = async ({
               We could not find that complaint
             </h1>
             <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-gray-600">
-              Check the tracking ID and try again. If you registered the complaint
-              just now, the confirmation email may still be on its way.
+              Check the tracking ID and try again. If you registered the
+              complaint just now, the confirmation email may still be on its
+              way.
             </p>
             <p className="mt-4 font-mono text-xs text-gray-400">{trackingId}</p>
 
@@ -121,7 +126,7 @@ const Page = async ({
   const status = complaint.complaintStatus ?? "";
   const currentStatusIndex = status
     ? statusSteps.findIndex(
-        (step) => step.value.toLowerCase() === status.toLowerCase()
+        (step) => step.value.toLowerCase() === status.toLowerCase(),
       )
     : -1;
   const progress =
@@ -153,7 +158,8 @@ const Page = async ({
             <div className="flex flex-wrap items-center gap-3">
               <span
                 className={`rounded-full px-4 py-2 text-sm font-semibold ring-1 ${
-                  statusStyles[status] ?? "bg-gray-100 text-gray-700 ring-gray-200"
+                  statusStyles[status] ??
+                  "bg-gray-100 text-gray-700 ring-gray-200"
                 }`}
               >
                 {formatLabel(status)}
@@ -167,7 +173,34 @@ const Page = async ({
               </Link>
             </div>
           </div>
-
+          <div>
+            {complaint.approvalStatus === complaintApprovalStatus.rejected && (
+              <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
+                <p className="font-semibold">Complaint rejected</p>
+                <p className="mt-1">
+                  This complaint has been rejected by the IHRA IT team.
+                  Please contact the relevant department for further assistance.
+                </p>
+              </div>
+            )}
+            {complaint.approvalStatus === complaintApprovalStatus.pending && (
+              <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800">
+                <p className="font-semibold">Complaint pending approval</p>
+                <p className="mt-1">
+                  This complaint is currently under review by the IHRA IT
+                  team. You will be notified once a decision has been made.
+                </p>
+              </div>
+            )}
+            {complaint.approvalStatus === complaintApprovalStatus.approved && (
+              <div className="mt-6 rounded-2xl border border-green-200 bg-green-50 p-5 text-sm text-green-800">
+                <p className="font-semibold">Complaint approved</p>
+                <p className="mt-1">
+                  This complaint has been approved by the IHRA IT team.
+                </p>
+              </div>
+            )}
+          </div>
           <section className="mt-8 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm md:p-8">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
@@ -227,7 +260,9 @@ const Page = async ({
                       >
                         {step.label}
                       </p>
-                      <p className="mt-1 text-[11px] text-gray-400">{step.hint}</p>
+                      <p className="mt-1 text-[11px] text-gray-400">
+                        {step.hint}
+                      </p>
                     </div>
                   );
                 })}
@@ -266,7 +301,10 @@ const Page = async ({
                   value={formatLabel(complaint.complaintType)}
                 />
                 <Detail label="Department" value={complaint.department} />
-                <Detail label="Priority" value={formatLabel(complaint.priority)} />
+                <Detail
+                  label="Priority"
+                  value={formatLabel(complaint.priority)}
+                />
                 <Detail
                   label="Assigned officer"
                   value={
@@ -292,15 +330,22 @@ const Page = async ({
                   <ShieldCheck size={20} />
                 </span>
                 <div>
-                  <h2 className="text-lg font-semibold text-gray-900">Submitted by</h2>
-                  <p className="text-xs text-gray-500">Registered contact details</p>
+                  <h2 className="text-lg font-semibold text-gray-900">
+                    Submitted by
+                  </h2>
+                  <p className="text-xs text-gray-500">
+                    Registered contact details
+                  </p>
                 </div>
               </div>
 
               <div className="mt-6 space-y-5">
                 <Detail label="Name" value={complaint.name} />
                 <Detail label="Email" value={complaint.email} />
-                <Detail label="Phone" value={complaint.phone || "Not provided"} />
+                <Detail
+                  label="Phone"
+                  value={complaint.phone || "Not provided"}
+                />
                 <Detail
                   label="Designation"
                   value={complaint.designation || "Not provided"}
@@ -316,8 +361,8 @@ const Page = async ({
                   </p>
                 </div>
                 <p className="mt-2 text-sm leading-6 text-gray-300">
-                  Use this tracking ID to check progress and refer to your complaint
-                  in any follow-up.
+                  Use this tracking ID to check progress and refer to your
+                  complaint in any follow-up.
                 </p>
                 <Link
                   href="/register-complaint"
