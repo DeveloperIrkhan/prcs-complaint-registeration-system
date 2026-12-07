@@ -130,14 +130,19 @@ export async function findComplaintOwner(complaintId: string) {
   await ConnectDbAsync();
 
   const complaint = await Complaint.findById(complaintId)
-    .select("assignedTo")
-    .lean<{ _id: unknown; assignedTo?: unknown } | null>();
+    .select("assignedTo complaintStatus")
+    .lean<{
+      _id: unknown;
+      assignedTo?: unknown;
+      complaintStatus?: complaintStatus;
+    } | null>();
 
   if (!complaint) return null;
 
   return {
     _id: String(complaint._id),
-    assignedTo: complaint.assignedTo ? String(complaint.assignedTo) : null
+    assignedTo: complaint.assignedTo ? String(complaint.assignedTo) : null,
+    complaintStatus: complaint.complaintStatus
   };
 }
 

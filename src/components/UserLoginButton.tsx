@@ -25,14 +25,15 @@ const UserLoginButton = ({ user }: UserLoginButtonProps) => {
 
       if (!response.success) {
         toast.error(response.message);
+        setIsSigningOut(false);
         return;
       }
 
       toast.success(response.message);
       router.replace("/auth");
+      // Keep the spinner up until the sign-in page has rendered.
     } catch {
       toast.error("Unable to sign out. Please try again.");
-    } finally {
       setIsSigningOut(false);
     }
   };

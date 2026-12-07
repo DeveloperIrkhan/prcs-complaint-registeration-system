@@ -48,6 +48,28 @@ export async function PUT(
       return forbidden();
     }
 
+    if (nextStatus === complaintStatus.closed) {
+      if (authUser.role !== "admin") {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Only an administrator can close a complaint."
+          },
+          { status: 403 }
+        );
+      }
+
+      if (complaint.complaintStatus !== complaintStatus.resolved) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "A complaint can only be closed after it has been resolved."
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     complaint.complaintStatus = nextStatus;
     complaint.completionTime =
       nextStatus === complaintStatus.resolved || nextStatus === complaintStatus.closed

@@ -1,4 +1,5 @@
 export enum userRole {
   isAdmin = "admin",
-  isTechnician = "technician"
+  isTechnician = "technician",
+  isEmployee = "employee"
 }

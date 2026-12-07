@@ -6,14 +6,16 @@ function createAccessToken(
   role: string,
   mustChangePassword: boolean,
   name?: string,
-  email?: string
+  email?: string,
+  designation?: string,
+  department?: string
 ) {
   const secret = process.env.ACCESS_TOKEN_SECRET;
   if (!secret) throw new Error("ACCESS_TOKEN_SECRET is not defined");
 
   const options: SignOptions = { expiresIn: "7h" };
   return jwt.sign(
-    { id, role, mustChangePassword, name, email },
+    { id, role, mustChangePassword, name, email, designation, department },
     secret,
     options
   );
@@ -33,6 +35,8 @@ type TokenUser = {
   mustChangePassword?: boolean;
   name?: string;
   email?: string;
+  designation?: string;
+  department?: string;
 };
 
 /**
@@ -46,7 +50,9 @@ export function createTokens(user: TokenUser) {
       user.role,
       Boolean(user.mustChangePassword),
       user.name,
-      user.email
+      user.email,
+      user.designation,
+      user.department
     ),
     refreshToken: createRefreshToken(user.id)
   };
@@ -61,7 +67,9 @@ export async function generateTokens(id: string) {
     role: user.role,
     mustChangePassword: Boolean(user.mustChangePassword),
     name: user.name,
-    email: user.email
+    email: user.email,
+    designation: user.designation,
+    department: user.department
   });
 
   user.refreshToken = tokens.refreshToken;

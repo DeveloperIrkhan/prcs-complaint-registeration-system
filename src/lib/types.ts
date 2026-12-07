@@ -3,6 +3,8 @@ export type SessionUser = {
   name: string;
   email: string;
   phone?: string;
+  designation?: string;
+  department?: string;
   role: string;
   isActive: boolean;
   mustChangePassword?: boolean;
@@ -13,6 +15,8 @@ export type TeamMember = {
   name: string;
   email?: string;
   phone?: string;
+  designation?: string;
+  department?: string;
   role: string;
   isActive?: boolean;
 };

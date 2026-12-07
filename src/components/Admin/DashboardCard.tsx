@@ -1,7 +1,6 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { motion, animate, useMotionValue, useTransform } from "framer-motion";
 import { CheckCircle2, Clock3, FileStack, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
@@ -39,24 +38,29 @@ const DashboardCard = ({
   status
 }: IDashboardCardProps) => {
   const Icon = icons[icon];
-  const count = useMotionValue(0);
-  const rounded = useTransform(count, (latest) => Math.floor(latest));
   const [displayNumber, setDisplayNumber] = useState(0);
 
+  // Lightweight count-up so the dashboard route does not pull in an animation
+  // library. Ease-out over 700ms, skipped when the value is unchanged.
   useEffect(() => {
-    const controls = animate(count, totalNumber, {
-      duration: 1,
-      ease: "easeOut"
-    });
+    let frame = 0;
+    const duration = 700;
+    const start = performance.now();
 
-    const unsubscribe = rounded.on("change", (v) => {
-      setDisplayNumber(v);
-    });
+    const tick = (now: number) => {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
 
-    return () => {
-      controls.stop();
-      unsubscribe();
+      setDisplayNumber(Math.round(eased * totalNumber));
+
+      if (progress < 1) {
+        frame = requestAnimationFrame(tick);
+      }
     };
+
+    frame = requestAnimationFrame(tick);
+
+    return () => cancelAnimationFrame(frame);
   }, [totalNumber]);
 
   return (
@@ -78,9 +82,7 @@ const DashboardCard = ({
         </div>
 
         <div className="flex flex-col gap-1 text-start">
-          <motion.h2 className="text-2xl font-bold md:text-3xl">
-            {displayNumber}
-          </motion.h2>
+          <h2 className="text-2xl font-bold md:text-3xl">{displayNumber}</h2>
           <h3 className="text-base font-semibold md:text-lg">{heading}</h3>
           <p className="text-sm opacity-80">{text}</p>
         </div>

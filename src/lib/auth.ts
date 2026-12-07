@@ -11,6 +11,8 @@ export type AuthUser = {
   /** Cached display fields from the access token, when available. */
   name?: string;
   email?: string;
+  designation?: string;
+  department?: string;
 };
 
 type AuthUserOptions = {
@@ -43,7 +45,11 @@ async function verifyAccessToken(
       role: payload.role,
       mustChangePassword,
       name: typeof payload.name === "string" ? payload.name : undefined,
-      email: typeof payload.email === "string" ? payload.email : undefined
+      email: typeof payload.email === "string" ? payload.email : undefined,
+      designation:
+        typeof payload.designation === "string" ? payload.designation : undefined,
+      department:
+        typeof payload.department === "string" ? payload.department : undefined
     };
   } catch {
     return null;
@@ -59,6 +65,8 @@ export function toSessionUser(session: AuthUser): SessionUser {
     _id: session.id,
     name: session.name ?? "",
     email: session.email ?? "",
+    designation: session.designation,
+    department: session.department,
     role: session.role,
     isActive: true,
     mustChangePassword: session.mustChangePassword

@@ -1,21 +1,47 @@
+import { getAuthUser, unauthorized } from "@/lib/auth";
 import ConnectDbAsync from "@/lib/DbConnection";
 import {
   complaintRegistrationSchema,
   firstValidationError
 } from "@/lib/validation";
 import Complaint from "@/models/complaint.model";
+import { getSessionUserById } from "@/services/users.service";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
   try {
+    const authUser = await getAuthUser(request);
+
+    if (!authUser) return unauthorized();
+
+    const user = await getSessionUserById(authUser.id);
+
+    if (!user || !user.isActive) {
+      return NextResponse.json(
+        { success: false, message: "Your account is not available." },
+        { status: 403 }
+      );
+    }
+
+    if (!user.department) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Your profile is missing a department. Ask an administrator to complete your profile."
+        },
+        { status: 400 }
+      );
+    }
+
     const formData = await request.formData();
 
     const parsed = complaintRegistrationSchema.safeParse({
-      name: String(formData.get("name") ?? ""),
-      email: String(formData.get("email") ?? ""),
-      phone: String(formData.get("phone") ?? ""),
-      designation: String(formData.get("designation") ?? ""),
-      department: String(formData.get("department") ?? ""),
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      designation: user.designation,
+      department: user.department,
       complaint: String(formData.get("complaint") ?? ""),
       complaintType: formData.get("complaintType")
     });

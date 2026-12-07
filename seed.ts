@@ -23,6 +23,8 @@ export async function seedDefaultAdmin() {
     name,
     email,
     password: await hashingPassword(password),
+    designation: process.env.SEED_ADMIN_DESIGNATION?.trim() || "Administrator",
+    department: process.env.SEED_ADMIN_DEPARTMENT?.trim() || "Information Technology",
     role: userRole.isAdmin,
     isActive: true,
     mustChangePassword: true

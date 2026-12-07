@@ -62,12 +62,12 @@ const SideBarComponent = () => {
         </Link>
       </CollapsibleButton>
 
-      <CollapsibleButton title="Team">
+      <CollapsibleButton title="Employees">
         <Link
           href="/dashboard/users/list-all-users"
           className={linkClassFor("/dashboard/users/list-all-users")}
         >
-          <Users size={20} className="text-green-800" /> All members
+          <Users size={20} className="text-green-800" /> All employees
         </Link>
       </CollapsibleButton>
     </nav>

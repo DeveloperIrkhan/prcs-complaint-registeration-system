@@ -23,7 +23,9 @@ export async function POST(request: NextRequest) {
     const { accessToken, refreshToken } = await generateTokens(user._id.toString());
 
     const loggedInUser = await User.findById(user._id)
-      .select("name email phone role isActive mustChangePassword")
+      .select(
+        "name email phone designation department role isActive mustChangePassword"
+      )
       .lean();
 
     const response = NextResponse.json(

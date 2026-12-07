@@ -2,6 +2,7 @@
 
 import { getSessionAction, signOutAction } from "@/actions/auth";
 import { images } from "@/app/Images";
+import { homeRouteForRole } from "@/lib/roleRoutes";
 import type { SessionUser } from "@/lib/types";
 import { LogOut } from "lucide-react";
 import Image from "next/image";
@@ -41,8 +42,9 @@ const PublicHeader = ({ active }: PublicHeaderProps) => {
     };
   }, []);
 
-  const dashboardHref =
-    sessionUser?.role === "admin" ? "/dashboard" : "/user-dashboard";
+  const dashboardHref = homeRouteForRole(sessionUser?.role);
+  const dashboardLabel =
+    sessionUser?.role === "employee" ? "Complaint form" : "Dashboard";
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
@@ -52,15 +54,16 @@ const PublicHeader = ({ active }: PublicHeaderProps) => {
 
       if (!response.success) {
         toast.error(response.message);
+        setIsSigningOut(false);
         return;
       }
 
       setSessionUser(null);
       toast.success(response.message);
       router.replace("/auth");
+      // Keep the button in its pending state until the sign-in page renders.
     } catch {
       toast.error("Unable to sign out. Please try again.");
-    } finally {
       setIsSigningOut(false);
     }
   };
@@ -109,7 +112,13 @@ const PublicHeader = ({ active }: PublicHeaderProps) => {
                 href={dashboardHref}
                 className="rounded-lg px-4 py-2 text-sm font-semibold text-green-800 transition hover:bg-green-50"
               >
-                Dashboard
+                {dashboardLabel}
+              </Link>
+              <Link
+                href="/change-password"
+                className="hidden rounded-lg px-4 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100 hover:text-green-800 sm:block"
+              >
+                Change password
               </Link>
               <button
                 type="button"

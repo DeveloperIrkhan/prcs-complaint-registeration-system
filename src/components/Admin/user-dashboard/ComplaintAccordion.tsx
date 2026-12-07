@@ -205,7 +205,11 @@ const ComplaintAccordion = ({
                       </SelectTrigger>
                       <SelectContent>
                         {Object.values(complaintStatus).map((option) => (
-                          <SelectItem key={option} value={option}>
+                          <SelectItem
+                            key={option}
+                            value={option}
+                            disabled={option === complaintStatus.closed}
+                          >
                             {option.replace("_", " ")}
                           </SelectItem>
                         ))}

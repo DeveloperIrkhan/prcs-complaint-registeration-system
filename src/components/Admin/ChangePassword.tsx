@@ -1,6 +1,7 @@
 "use client";
 import { changePasswordAction } from "@/actions/auth";
 import { images } from "@/app/Images";
+import { homeRouteForRole, isSafeInternalPath } from "@/lib/roleRoutes";
 import { firstValidationError, changePasswordSchema } from "@/lib/validation";
 import type { SessionUser } from "@/lib/types";
 import {
@@ -23,9 +24,17 @@ import UserLoginButton from "../UserLoginButton";
 
 type ChangePasswordProps = {
   user: SessionUser;
+  redirectUrl?: string | null;
 };
 
-const ChangePassword = ({ user }: ChangePasswordProps) => {
+function safeRedirectTarget(redirectUrl?: string | null) {
+  if (!isSafeInternalPath(redirectUrl)) return null;
+  if (redirectUrl === "/auth" || redirectUrl === "/change-password") return null;
+
+  return redirectUrl;
+}
+
+const ChangePassword = ({ user, redirectUrl }: ChangePasswordProps) => {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -47,7 +56,10 @@ const ChangePassword = ({ user }: ChangePasswordProps) => {
     { label: "Special character", valid: /[^A-Za-z0-9]/.test(newPassword) }
   ];
 
-  const dashboardPath = user.role === "admin" ? "/dashboard" : "/user-dashboard";
+  const dashboardPath = homeRouteForRole(user.role);
+  const destinationPath = safeRedirectTarget(redirectUrl) ?? dashboardPath;
+  const backLabel =
+    user.role === "employee" ? "Back to complaint form" : "Back to dashboard";
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -74,16 +86,18 @@ const ChangePassword = ({ user }: ChangePasswordProps) => {
 
       if (!response.success) {
         toast.error(response.message);
+        setIsSubmitting(false);
         return;
       }
 
       toast.success(response.message);
       router.replace(
-        response.loggedInUser?.role === "admin" ? "/dashboard" : "/user-dashboard"
+        safeRedirectTarget(redirectUrl) ??
+          homeRouteForRole(response.loggedInUser?.role)
       );
+      // Keep the spinner up until the destination route has rendered.
     } catch {
       toast.error("Unable to update the password right now.");
-    } finally {
       setIsSubmitting(false);
     }
   };
@@ -117,11 +131,11 @@ const ChangePassword = ({ user }: ChangePasswordProps) => {
 
           <div className="flex items-center gap-4">
             <Link
-              href={dashboardPath}
+              href={destinationPath}
               className="hidden items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-green-800 sm:inline-flex"
             >
               <ArrowLeft size={16} />
-              Back to dashboard
+              {backLabel}
             </Link>
             <UserLoginButton user={user} />
           </div>
@@ -138,7 +152,7 @@ const ChangePassword = ({ user }: ChangePasswordProps) => {
               </h1>
               <p className="mt-2 text-sm leading-6 text-gray-500">
                 {user.mustChangePassword
-                  ? "Your account is using a temporary password. Choose a new password to continue to your dashboard."
+                  ? "Your account is using a temporary password. Choose a new password to continue."
                   : "Use a strong password you have not used before on this account."}
               </p>
             </div>
@@ -148,7 +162,7 @@ const ChangePassword = ({ user }: ChangePasswordProps) => {
                 <ShieldCheck size={18} className="mt-0.5 shrink-0 text-green-800" />
                 <p className="text-xs leading-5 text-green-900">
                   You signed in with a temporary password. This step is required once
-                  before the dashboard becomes available.
+                  before the rest of the portal becomes available.
                 </p>
               </div>
             )}

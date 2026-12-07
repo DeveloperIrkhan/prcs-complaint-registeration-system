@@ -18,6 +18,7 @@ import {
   updateComplaintAssignment,
   updateComplaintStatus
 } from "@/services/complaints.service";
+import { getSessionUserById } from "@/services/users.service";
 import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 
@@ -29,15 +30,42 @@ function revalidateComplaintViews() {
 }
 
 export async function registerComplaintAction(input: {
-  name: string;
-  email: string;
-  phone?: string;
-  designation?: string;
-  department: string;
   complaintType: string;
   complaint: string;
 }) {
-  const parsed = complaintRegistrationSchema.safeParse(input);
+  const session = await getSessionUser();
+
+  if (!session) {
+    return { success: false as const, message: "Please sign in to continue." };
+  }
+
+  const user = await getSessionUserById(session.id);
+
+  if (!user || !user.isActive) {
+    return {
+      success: false as const,
+      message: "Your account is not available. Please sign in again."
+    };
+  }
+
+  if (!user.department) {
+    return {
+      success: false as const,
+      message:
+        "Your profile is missing a department. Ask an administrator to complete your profile."
+    };
+  }
+
+  // Identity always comes from the signed-in employee, never from the client.
+  const parsed = complaintRegistrationSchema.safeParse({
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    designation: user.designation,
+    department: user.department,
+    complaintType: input.complaintType,
+    complaint: input.complaint
+  });
 
   if (!parsed.success) {
     return { success: false as const, message: firstValidationError(parsed.error) };
@@ -176,6 +204,22 @@ export async function updateComplaintStatusAction(input: {
         success: false as const,
         message: "You are not allowed to perform this action."
       };
+    }
+
+    if (input.complaintStatus === complaintStatus.closed) {
+      if (session.role !== "admin") {
+        return {
+          success: false as const,
+          message: "Only an administrator can close a complaint."
+        };
+      }
+
+      if (owner.complaintStatus !== complaintStatus.resolved) {
+        return {
+          success: false as const,
+          message: "A complaint can only be closed after it has been resolved."
+        };
+      }
     }
 
     const complaint = await updateComplaintStatus(

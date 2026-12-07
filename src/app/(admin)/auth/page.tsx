@@ -7,8 +7,16 @@ export const metadata: Metadata = {
   description: "Sign in to the IHRA complaint management portal."
 };
 
-const Page = () => {
-  return <Auth />;
+type PageProps = {
+  searchParams: Promise<{ redirect_url?: string | string[] }>;
+};
+
+const Page = async ({ searchParams }: PageProps) => {
+  const params = await searchParams;
+  const redirectUrl =
+    typeof params.redirect_url === "string" ? params.redirect_url : undefined;
+
+  return <Auth redirectUrl={redirectUrl} />;
 };
 
 export default Page;

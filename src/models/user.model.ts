@@ -19,6 +19,14 @@ const UserSchema = new mongoose.Schema(
     phone: {
       type: String,
     },
+    designation: {
+      type: String,
+      trim: true,
+    },
+    department: {
+      type: String,
+      trim: true,
+    },
     forgotPasswordToken: { type: String },
     forgotPasswordTokenExpiry: { type: Date },
     verifyToken: { type: String },
@@ -28,7 +36,7 @@ const UserSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: Object.values(userRole),
-      default: userRole.isTechnician,
+      default: userRole.isEmployee,
     },
   },
   { timestamps: true }

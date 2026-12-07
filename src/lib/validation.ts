@@ -1,4 +1,5 @@
 import { ComplaintType } from "@/enums/ComplaintType/ComplaintType";
+import { userRole } from "@/enums/userRole";
 import { z } from "zod";
 
 export const emailSchema = z
@@ -29,6 +30,27 @@ export const signUpSchema = z.object({
   email: emailSchema,
   phoneNo: z.string().trim().max(30, "Phone number is too long.").optional(),
   password: passwordSchema
+});
+
+export const employeeSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Enter the employee's full name.")
+    .max(80, "Name is too long."),
+  email: emailSchema,
+  phone: z.string().trim().max(30, "Phone number is too long.").optional(),
+  designation: z
+    .string()
+    .trim()
+    .min(2, "Enter the employee's designation.")
+    .max(80, "Designation is too long."),
+  department: z
+    .string()
+    .trim()
+    .min(2, "Enter the employee's department.")
+    .max(80, "Department is too long."),
+  role: z.nativeEnum(userRole, { error: "Select a valid role." })
 });
 
 export const changePasswordSchema = z

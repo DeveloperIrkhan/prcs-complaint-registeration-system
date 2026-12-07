@@ -1,16 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
+import { homeRouteForRole } from "@/lib/roleRoutes";
 
 const adminProtectedRoutes = ["/dashboard"];
-const techProtectedRoutes = ["/user-dashboard"];
+const technicianProtectedRoutes = ["/user-dashboard"];
 
-const publicRoutes = [
-  "/",
-  "/about",
-  "/contact",
-  "/register-complaint",
-  "/complaint-tracking"
-];
+const publicRoutes = ["/", "/about", "/contact", "/complaint-tracking"];
 const publicRoutePrefixes = ["/complaint-tracking"];
 const secret = process.env.ACCESS_TOKEN_SECRET;
 
@@ -20,9 +15,42 @@ if (!secret) {
 
 const JWT_ACCESSTOKEN_SECRET = new TextEncoder().encode(secret);
 
+type TokenPayload = {
+  role: string;
+  mustChangePassword: boolean;
+};
+
+async function readToken(accessToken?: string): Promise<TokenPayload | null> {
+  if (!accessToken) return null;
+
+  try {
+    const { payload } = await jwtVerify(accessToken, JWT_ACCESSTOKEN_SECRET);
+
+    if (!payload || typeof payload.role !== "string") return null;
+
+    return {
+      role: payload.role,
+      mustChangePassword: payload.mustChangePassword === true
+    };
+  } catch {
+    return null;
+  }
+}
+
+function signInUrl(request: NextRequest, path: string, search: string) {
+  const redirectUrl = new URL("/auth", request.url);
+  redirectUrl.searchParams.set("redirect_url", `${path}${search}`);
+  return redirectUrl;
+}
+
+function withRedirect(url: URL, path: string, search: string) {
+  url.searchParams.set("redirect_url", `${path}${search}`);
+  return url;
+}
+
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  const accessToken = request.cookies.get("accessToken")?.value;
+  const search = request.nextUrl.search;
 
   if (
     publicRoutes.includes(path) ||
@@ -31,65 +59,54 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (path.startsWith("/auth") && !accessToken) {
-    return NextResponse.next();
-  }
+  const accessToken = request.cookies.get("accessToken")?.value;
+  const token = await readToken(accessToken);
 
-  try {
-    if (!accessToken) {
-      throw new Error("Missing access token");
-    }
-
-    const { payload } = await jwtVerify(accessToken, JWT_ACCESSTOKEN_SECRET);
-
-    if (!payload || typeof payload.role !== "string") {
-      throw new Error("Invalid token payload");
-    }
-
-    const userRole = payload.role;
-    const mustChangePassword = payload.mustChangePassword === true;
-
-    if (mustChangePassword && path !== "/change-password") {
-      return NextResponse.redirect(new URL("/change-password", request.url));
-    }
-
-    if (path === "/change-password") {
-      return NextResponse.next();
-    }
-
-    if (
-      adminProtectedRoutes.some((route) => path.startsWith(route)) &&
-      userRole !== "admin"
-    ) {
-      return NextResponse.redirect(new URL("/user-dashboard", request.url));
-    }
-
-    if (
-      techProtectedRoutes.some((route) => path.startsWith(route)) &&
-      userRole !== "technician"
-    ) {
-      return NextResponse.redirect(new URL("/dashboard", request.url));
-    }
-
-    if (path === "/auth") {
-      if (userRole === "admin") {
-        return NextResponse.redirect(new URL("/dashboard", request.url));
-      }
-      if (userRole === "technician") {
-        return NextResponse.redirect(new URL("/user-dashboard", request.url));
-      }
-    }
-
-    return NextResponse.next();
-  } catch {
+  if (!token) {
     if (path.startsWith("/auth")) {
       return NextResponse.next();
     }
 
-    const redirectUrl = new URL("/auth", request.url);
-    redirectUrl.searchParams.set("redirect_url", path);
-    return NextResponse.redirect(redirectUrl);
+    return NextResponse.redirect(signInUrl(request, path, search));
   }
+
+  // A temporary password must be replaced before any other page opens.
+  if (token.mustChangePassword && path !== "/change-password") {
+    return NextResponse.redirect(
+      withRedirect(new URL("/change-password", request.url), path, search)
+    );
+  }
+
+  if (path === "/change-password") {
+    return NextResponse.next();
+  }
+
+  // Signed-in users should not sit on the sign-in page.
+  if (path === "/auth") {
+    return NextResponse.redirect(
+      new URL(homeRouteForRole(token.role), request.url)
+    );
+  }
+
+  if (
+    adminProtectedRoutes.some((route) => path.startsWith(route)) &&
+    token.role !== "admin"
+  ) {
+    return NextResponse.redirect(
+      new URL(homeRouteForRole(token.role), request.url)
+    );
+  }
+
+  if (
+    technicianProtectedRoutes.some((route) => path.startsWith(route)) &&
+    token.role !== "technician"
+  ) {
+    return NextResponse.redirect(
+      new URL(homeRouteForRole(token.role), request.url)
+    );
+  }
+
+  return NextResponse.next();
 }
 
 export const config = {

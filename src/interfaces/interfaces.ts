@@ -1,3 +1,4 @@
+import { complaintApprovalStatus } from "@/enums/complaintApprovalStatus";
 import { complaintPriority } from "@/enums/complaintPriority";
 import { complaintStatus } from "@/enums/complaintStatus";
 import { ComplaintType } from "@/enums/ComplaintType/ComplaintType";
@@ -18,6 +19,10 @@ export interface IComplaintModels {
   assignedTo?: Types.ObjectId | null;
   priority?: complaintPriority;
   complaintStatus?: complaintStatus;
+  approvalStatus?: complaintApprovalStatus;
+  reviewedBy?: Types.ObjectId | null;
+  reviewedAt?: Date | null;
+  rejectionReason?: string;
   registrationTime: Date;
   completionTime?: Date | null;
   createdAt?: Date;
@@ -51,6 +56,10 @@ export interface IComplaint {
   assignedTo?: string | null;
   priority?: complaintPriority;
   complaintStatus?: complaintStatus;
+  approvalStatus?: complaintApprovalStatus;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  rejectionReason?: string;
   registrationTime: string;
   completionTime?: string | null;
   updatedAt?: string | null;
@@ -63,6 +72,8 @@ export interface IUserModel {
   email: string;
   password: string;
   phone?: string;
+  designation?: string;
+  department?: string;
   role: userRole;
   isActive?: boolean;
   mustChangePassword?: boolean;
@@ -80,6 +91,8 @@ export interface IUser {
   password: string;
   isActive?: boolean;
   phone?: string;
+  designation?: string;
+  department?: string;
   role?: userRole;
   mustChangePassword?: boolean;
 }

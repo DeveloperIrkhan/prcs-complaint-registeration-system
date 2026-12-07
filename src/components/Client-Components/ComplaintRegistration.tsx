@@ -3,11 +3,13 @@ import { registerComplaintAction } from "@/actions/complaints";
 import { images } from "@/app/Images";
 import PublicPageShell from "@/components/Public/PublicPageShell";
 import { ComplaintType } from "@/enums/ComplaintType/ComplaintType";
+import type { SessionUser } from "@/lib/types";
 import {
   complaintRegistrationSchema,
   firstValidationError
 } from "@/lib/validation";
 import {
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Clock3,
@@ -56,28 +58,25 @@ const highlights = [
   }
 ];
 
-const ComplaintRegistration = () => {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [designation, setDesignation] = useState("");
-  const [department, setDepartment] = useState("");
+type ComplaintRegistrationProps = {
+  user: SessionUser;
+};
+
+const ComplaintRegistration = ({ user }: ComplaintRegistrationProps) => {
   const [complaintType, setComplaintType] = useState<ComplaintType | "">("");
   const [complaint, setComplaint] = useState("");
   const [trackingId, setTrackingId] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isBusy, setIsBusy] = useState(false);
 
+  const profileIncomplete =
+    !user.department?.trim() || !user.designation?.trim();
+
   const clearErrors = () => {
     if (Object.keys(errors).length > 0) setErrors({});
   };
 
   const resetForm = () => {
-    setName("");
-    setEmail("");
-    setPhone("");
-    setDesignation("");
-    setDepartment("");
     setComplaintType("");
     setComplaint("");
     setErrors({});
@@ -86,6 +85,13 @@ const ComplaintRegistration = () => {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
 
+    if (profileIncomplete) {
+      toast.error(
+        "Your profile is missing a department or designation. Contact an administrator."
+      );
+      return;
+    }
+
     if (!complaintType) {
       setErrors({ complaintType: "Select a complaint type." });
       toast.error("Select a complaint type.");
@@ -93,11 +99,11 @@ const ComplaintRegistration = () => {
     }
 
     const parsed = complaintRegistrationSchema.safeParse({
-      name,
-      email,
-      phone,
-      designation,
-      department,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      designation: user.designation,
+      department: user.department,
       complaintType,
       complaint
     });
@@ -120,11 +126,6 @@ const ComplaintRegistration = () => {
 
     try {
       const response = await registerComplaintAction({
-        name: parsed.data.name,
-        email: parsed.data.email,
-        phone: parsed.data.phone,
-        designation: parsed.data.designation,
-        department: parsed.data.department,
         complaintType: parsed.data.complaintType,
         complaint: parsed.data.complaint
       });
@@ -161,6 +162,8 @@ const ComplaintRegistration = () => {
 
   const inputClass =
     "w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-green-700 focus:ring-2 focus:ring-green-700/15";
+  const readOnlyClass =
+    "w-full cursor-not-allowed rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-700 outline-none";
   const invalidClass = "border-red-400 focus:border-red-500 focus:ring-red-100";
 
   const fieldError = (field: string) =>
@@ -237,9 +240,23 @@ const ComplaintRegistration = () => {
                   Register your complaint
                 </h1>
                 <p className="mt-2 text-sm leading-6 text-gray-500">
-                  Share the details below. Fields marked with an asterisk are
-                  required.
+                  Your details are taken from your employee profile. Share the
+                  complaint details below.
                 </p>
+
+                {profileIncomplete && (
+                  <div className="mt-5 flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                    <AlertTriangle
+                      size={18}
+                      className="mt-0.5 shrink-0 text-amber-600"
+                    />
+                    <p className="text-xs leading-5 text-amber-900">
+                      Your profile is missing a department or designation. Ask an
+                      administrator to complete your profile before filing a
+                      complaint.
+                    </p>
+                  </div>
+                )}
 
                 <form onSubmit={handleSubmit} className="mt-8 space-y-8">
                   <div>
@@ -250,27 +267,24 @@ const ComplaintRegistration = () => {
                       <h2 className="text-base font-semibold text-gray-900">
                         Your details
                       </h2>
+                      <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500">
+                        From profile
+                      </span>
                     </div>
 
                     <div className="mt-5 grid gap-4 sm:grid-cols-2">
                       <label className="block">
                         <span className="mb-1.5 block text-sm font-medium text-gray-700">
-                          Full name <span className="text-red-500">*</span>
+                          Full name
                         </span>
                         <input
                           id="name"
                           type="text"
-                          value={name}
-                          onChange={(event) => {
-                            setName(event.target.value);
-                            clearErrors();
-                          }}
-                          autoComplete="name"
-                          placeholder="e.g. Irfan Shah"
-                          aria-invalid={Boolean(errors.name)}
-                          className={`${inputClass} ${errors.name ? invalidClass : ""}`}
+                          value={user.name}
+                          readOnly
+                          aria-readonly="true"
+                          className={readOnlyClass}
                         />
-                        {fieldError("name")}
                       </label>
 
                       <label className="block">
@@ -280,37 +294,27 @@ const ComplaintRegistration = () => {
                         <input
                           id="phone"
                           type="tel"
-                          value={phone}
-                          onChange={(event) => {
-                            setPhone(event.target.value);
-                            clearErrors();
-                          }}
-                          autoComplete="tel"
-                          placeholder="e.g. 03001234567"
-                          className={`${inputClass} ${errors.phone ? invalidClass : ""}`}
+                          value={user.phone ?? ""}
+                          placeholder="Not provided"
+                          readOnly
+                          aria-readonly="true"
+                          className={readOnlyClass}
                         />
-                        {fieldError("phone")}
                       </label>
                     </div>
 
                     <label className="mt-4 block">
                       <span className="mb-1.5 block text-sm font-medium text-gray-700">
-                        Email address <span className="text-red-500">*</span>
+                        Email address
                       </span>
                       <input
                         id="email"
                         type="email"
-                        value={email}
-                        onChange={(event) => {
-                          setEmail(event.target.value);
-                          clearErrors();
-                        }}
-                        autoComplete="email"
-                        placeholder="e.g. name@example.com"
-                        aria-invalid={Boolean(errors.email)}
-                        className={`${inputClass} ${errors.email ? invalidClass : ""}`}
+                        value={user.email}
+                        readOnly
+                        aria-readonly="true"
+                        className={readOnlyClass}
                       />
-                      {fieldError("email")}
                     </label>
 
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -321,38 +325,27 @@ const ComplaintRegistration = () => {
                         <input
                           id="designation"
                           type="text"
-                          value={designation}
-                          onChange={(event) => {
-                            setDesignation(event.target.value);
-                            clearErrors();
-                          }}
-                          placeholder="e.g. IT Officer"
-                          className={`${inputClass} ${
-                            errors.designation ? invalidClass : ""
-                          }`}
+                          value={user.designation ?? ""}
+                          placeholder="Not provided"
+                          readOnly
+                          aria-readonly="true"
+                          className={readOnlyClass}
                         />
-                        {fieldError("designation")}
                       </label>
 
                       <label className="block">
                         <span className="mb-1.5 block text-sm font-medium text-gray-700">
-                          Department <span className="text-red-500">*</span>
+                          Department
                         </span>
                         <input
                           id="department"
                           type="text"
-                          value={department}
-                          onChange={(event) => {
-                            setDepartment(event.target.value);
-                            clearErrors();
-                          }}
-                          placeholder="e.g. Accounts"
-                          aria-invalid={Boolean(errors.department)}
-                          className={`${inputClass} ${
-                            errors.department ? invalidClass : ""
-                          }`}
+                          value={user.department ?? ""}
+                          placeholder="Not provided"
+                          readOnly
+                          aria-readonly="true"
+                          className={readOnlyClass}
                         />
-                        {fieldError("department")}
                       </label>
                     </div>
                   </div>
@@ -420,7 +413,7 @@ const ComplaintRegistration = () => {
 
                   <button
                     type="submit"
-                    disabled={isBusy}
+                    disabled={isBusy || profileIncomplete}
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-900 disabled:cursor-not-allowed disabled:bg-green-800/60"
                   >
                     {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}

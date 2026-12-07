@@ -10,7 +10,15 @@ export const metadata: Metadata = {
   description: "Update your IHRA complaint portal password."
 };
 
-const Page = async () => {
+type PageProps = {
+  searchParams: Promise<{ redirect_url?: string | string[] }>;
+};
+
+const Page = async ({ searchParams }: PageProps) => {
+  const params = await searchParams;
+  const redirectUrl =
+    typeof params.redirect_url === "string" ? params.redirect_url : undefined;
+
   const session = await getSessionUser({ allowPendingPassword: true });
 
   if (!session) redirect("/auth");
@@ -21,7 +29,7 @@ const Page = async () => {
 
   if (!user) redirect("/auth");
 
-  return <ChangePassword user={user} />;
+  return <ChangePassword user={user} redirectUrl={redirectUrl} />;
 };
 
 export default Page;

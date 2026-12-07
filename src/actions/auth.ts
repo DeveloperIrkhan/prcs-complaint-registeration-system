@@ -2,20 +2,25 @@
 
 import { createTokens } from "@/helpers/generateTokens";
 import { hashingPassword } from "@/helpers/authHelper";
-import { sendPasswordResetEmail } from "@/helpers/EmailSend";
+import {
+  sendEmployeeWelcomeEmail,
+  sendPasswordResetEmail
+} from "@/helpers/EmailSend";
 import { getSessionUser, toSessionUser } from "@/lib/auth";
 import {
   clearSessionCookies,
   setSessionCookies
 } from "@/lib/authCookies";
 import ConnectDbAsync from "@/lib/DbConnection";
+import { generateTemporaryPassword } from "@/lib/password";
 import type { SessionUser } from "@/lib/types";
 import {
   changePasswordSchema,
+  employeeSchema,
   firstValidationError,
-  signInSchema,
-  signUpSchema
+  signInSchema
 } from "@/lib/validation";
+import Complaint from "@/models/complaint.model";
 import User from "@/models/user.model";
 import {
   authenticateUser,
@@ -23,6 +28,7 @@ import {
   changeUserPassword,
   resetUserPassword
 } from "@/services/auth.service";
+import { countAdmins } from "@/services/users.service";
 import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 
@@ -31,6 +37,8 @@ type LeanLoggedInUser = {
   name: string;
   email: string;
   phone?: string;
+  designation?: string;
+  department?: string;
   role: string;
   isActive?: boolean;
   mustChangePassword?: boolean;
@@ -42,6 +50,8 @@ function serializeLoggedInUser(user: LeanLoggedInUser): SessionUser {
     name: user.name,
     email: user.email,
     phone: user.phone,
+    designation: user.designation,
+    department: user.department,
     role: user.role,
     isActive: Boolean(user.isActive),
     mustChangePassword: Boolean(user.mustChangePassword)
@@ -65,7 +75,9 @@ export async function signInAction(input: { email: string; password: string }) {
       role: user.role,
       mustChangePassword: Boolean(user.mustChangePassword),
       name: user.name,
-      email: user.email
+      email: user.email,
+      designation: user.designation,
+      department: user.department
     });
 
     user.refreshToken = refreshToken;
@@ -94,24 +106,46 @@ export async function signInAction(input: { email: string; password: string }) {
   }
 }
 
-export async function signUpAction(input: {
+export async function signUpAction() {
+  // Public sign-up is disabled: employee accounts are created by an administrator.
+  return {
+    success: false as const,
+    message:
+      "Public sign-up is disabled. Ask an administrator to create your account."
+  };
+}
+
+export async function createEmployeeAction(input: {
   name: string;
   email: string;
-  phoneNo?: string;
-  password: string;
+  phone?: string;
+  designation: string;
+  department: string;
+  role: string;
 }) {
-  const parsed = signUpSchema.safeParse(input);
+  const session = await getSessionUser();
+
+  if (!session) {
+    return { success: false as const, message: "Please sign in to continue." };
+  }
+
+  if (session.role !== "admin") {
+    return {
+      success: false as const,
+      message: "You are not allowed to perform this action."
+    };
+  }
+
+  const parsed = employeeSchema.safeParse(input);
 
   if (!parsed.success) {
     return { success: false as const, message: firstValidationError(parsed.error) };
   }
 
   try {
-    const { name, email, phoneNo, password } = parsed.data;
-
     await ConnectDbAsync();
 
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ email: parsed.data.email });
 
     if (existingUser) {
       return {
@@ -120,24 +154,210 @@ export async function signUpAction(input: {
       };
     }
 
-    await User.create({
-      name,
-      email,
-      password: await hashingPassword(password),
-      phone: phoneNo ?? ""
+    const temporaryPassword = generateTemporaryPassword();
+
+    const user = await User.create({
+      name: parsed.data.name,
+      email: parsed.data.email,
+      phone: parsed.data.phone ?? "",
+      designation: parsed.data.designation,
+      department: parsed.data.department,
+      role: parsed.data.role,
+      password: await hashingPassword(temporaryPassword),
+      isActive: true,
+      mustChangePassword: true
     });
+
+    revalidatePath("/dashboard/users/list-all-users");
+
+    let emailSent = true;
+
+    try {
+      await sendEmployeeWelcomeEmail({
+        to: user.email,
+        name: user.name,
+        temporaryPassword
+      });
+    } catch {
+      emailSent = false;
+    }
+
+    return {
+      success: true as const,
+      message: emailSent
+        ? `Employee created. A temporary password was emailed to ${user.email}.`
+        : "Employee created, but the welcome email could not be sent. Share the temporary password manually.",
+      employee: serializeLoggedInUser(user as unknown as LeanLoggedInUser),
+      temporaryPassword,
+      emailSent
+    };
+  } catch {
+    return {
+      success: false as const,
+      message: "Unable to create the employee right now."
+    };
+  }
+}
+
+export async function updateEmployeeAction(input: {
+  employeeId: string;
+  name: string;
+  email: string;
+  phone?: string;
+  designation: string;
+  department: string;
+  role: string;
+}) {
+  const session = await getSessionUser();
+
+  if (!session) {
+    return { success: false as const, message: "Please sign in to continue." };
+  }
+
+  if (session.role !== "admin") {
+    return {
+      success: false as const,
+      message: "You are not allowed to perform this action."
+    };
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(input.employeeId)) {
+    return { success: false as const, message: "Invalid employee id." };
+  }
+
+  const parsed = employeeSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return { success: false as const, message: firstValidationError(parsed.error) };
+  }
+
+  try {
+    await ConnectDbAsync();
+
+    const user = await User.findById(input.employeeId);
+
+    if (!user) {
+      return { success: false as const, message: "Employee not found." };
+    }
+
+    const duplicate = await User.findOne({
+      email: parsed.data.email,
+      _id: { $ne: user._id }
+    });
+
+    if (duplicate) {
+      return {
+        success: false as const,
+        message: "Another employee already uses this email address."
+      };
+    }
+
+    if (session.id === input.employeeId && parsed.data.role !== "admin") {
+      return {
+        success: false as const,
+        message: "You cannot remove your own administrator access."
+      };
+    }
+
+    if (user.role === "admin" && parsed.data.role !== "admin") {
+      const admins = await countAdmins();
+
+      if (admins <= 1) {
+        return {
+          success: false as const,
+          message: "At least one administrator account must remain."
+        };
+      }
+    }
+
+    user.name = parsed.data.name;
+    user.email = parsed.data.email;
+    user.phone = parsed.data.phone ?? "";
+    user.designation = parsed.data.designation;
+    user.department = parsed.data.department;
+    user.role = parsed.data.role;
+
+    await user.save({ validateBeforeSave: false });
 
     revalidatePath("/dashboard/users/list-all-users");
 
     return {
       success: true as const,
-      message:
-        "Account created. An administrator must activate it before you can sign in."
+      message: "Employee updated successfully.",
+      employee: serializeLoggedInUser(user as unknown as LeanLoggedInUser)
     };
   } catch {
     return {
       success: false as const,
-      message: "Unable to create the account right now."
+      message: "Unable to update the employee right now."
+    };
+  }
+}
+
+export async function deleteEmployeeAction(userId: string) {
+  const session = await getSessionUser();
+
+  if (!session) {
+    return { success: false as const, message: "Please sign in to continue." };
+  }
+
+  if (session.role !== "admin") {
+    return {
+      success: false as const,
+      message: "You are not allowed to perform this action."
+    };
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(userId)) {
+    return { success: false as const, message: "Invalid employee id." };
+  }
+
+  if (session.id === userId) {
+    return {
+      success: false as const,
+      message: "You cannot delete your own account."
+    };
+  }
+
+  try {
+    await ConnectDbAsync();
+
+    const user = await User.findById(userId);
+
+    if (!user) {
+      return { success: false as const, message: "Employee not found." };
+    }
+
+    if (user.role === "admin") {
+      const admins = await countAdmins();
+
+      if (admins <= 1) {
+        return {
+          success: false as const,
+          message: "At least one administrator account must remain."
+        };
+      }
+    }
+
+    // Keep complaints but free them from the deleted assignee.
+    await Complaint.updateMany(
+      { assignedTo: user._id },
+      { $set: { assignedTo: null } }
+    );
+
+    await User.findByIdAndDelete(userId);
+
+    revalidatePath("/dashboard/users/list-all-users");
+    revalidatePath("/dashboard/manage-complaints");
+
+    return {
+      success: true as const,
+      message: `${user.name} has been deleted.`
+    };
+  } catch {
+    return {
+      success: false as const,
+      message: "Unable to delete the employee right now."
     };
   }
 }
@@ -198,7 +418,9 @@ export async function changePasswordAction(input: {
       role: user.role,
       mustChangePassword: Boolean(user.mustChangePassword),
       name: user.name,
-      email: user.email
+      email: user.email,
+      designation: user.designation,
+      department: user.department
     });
 
     user.refreshToken = refreshToken;

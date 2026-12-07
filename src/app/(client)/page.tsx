@@ -8,7 +8,7 @@ import {
   LockKeyhole,
   MailCheck,
   Search,
-  ShieldCheck
+  ShieldCheck,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -16,7 +16,7 @@ import Link from "next/link";
 const highlights = [
   { icon: CheckCircle2, label: "Confidential handling" },
   { icon: Clock3, label: "24/7 online access" },
-  { icon: MailCheck, label: "Email updates" }
+  { icon: MailCheck, label: "Email updates" },
 ];
 
 const services = [
@@ -26,7 +26,7 @@ const services = [
     description:
       "Share the details of your concern about a healthcare service, facility or professional in Islamabad.",
     href: "/register-complaint",
-    action: "Start a complaint"
+    action: "Start a complaint",
   },
   {
     icon: Search,
@@ -34,7 +34,7 @@ const services = [
     description:
       "Use your complaint tracking ID to see the current status and follow the case from start to finish.",
     href: "/complaint-tracking",
-    action: "Track a complaint"
+    action: "Track a complaint",
   },
   {
     icon: LockKeyhole,
@@ -42,26 +42,26 @@ const services = [
     description:
       "Your information is handled carefully and every update is recorded by the complaint team.",
     href: "/register-complaint",
-    action: "Learn more"
-  }
+    action: "Learn more",
+  },
 ];
 
 const steps = [
   {
     title: "Submit your details",
     description:
-      "Complete the online form with a clear description of the issue and your contact information."
+      "Complete the online form with a clear description of the issue and your contact information.",
   },
   {
     title: "We review and assign",
     description:
-      "The IHRA team reviews the complaint and assigns it to the right officer for action."
+      "The IHRA team reviews the complaint and assigns it to the right officer for action.",
   },
   {
     title: "Follow the outcome",
     description:
-      "Use your tracking ID to check progress and receive updates as the complaint is resolved."
-  }
+      "Use your tracking ID to check progress and receive updates as the complaint is resolved.",
+  },
 ];
 
 const HomePage = () => {
@@ -80,14 +80,14 @@ const HomePage = () => {
               </span>
 
               <h1 className="mt-6 text-4xl font-bold leading-[1.1] tracking-tight text-gray-900 sm:text-5xl">
-                Your voice helps improve{" "}
-                <span className="text-green-800">healthcare in Islamabad.</span>
+                Your IT Team is Just{" "}
+                <span className="text-green-800">One Click Away</span>
               </h1>
 
               <p className="mt-5 max-w-xl text-base leading-7 text-gray-600">
-                Register a complaint about a healthcare service, facility or
-                professional. Track progress and receive updates from the Islamabad
-                Healthcare Regulatory Authority.
+                Report technical issues, equipment faults, or access requests in
+                seconds. Monitor resolution progress and get timely updates
+                directly from your IT Helpdesk.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -109,7 +109,10 @@ const HomePage = () => {
 
               <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-gray-600">
                 {highlights.map((item) => (
-                  <span key={item.label} className="inline-flex items-center gap-2">
+                  <span
+                    key={item.label}
+                    className="inline-flex items-center gap-2"
+                  >
                     <item.icon size={16} className="text-green-700" />
                     {item.label}
                   </span>
@@ -118,7 +121,7 @@ const HomePage = () => {
             </div>
 
             <div className="relative mx-auto w-full max-w-lg">
-              <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-br from-green-800/10 to-black/5 blur-xl" />
+              <div className="absolute -inset-4 rounded-4xl bg-linear-to-br from-green-800/10 to-black/5 blur-xl" />
 
               <div className="relative overflow-hidden rounded-3xl border border-green-100 bg-white p-3 shadow-2xl">
                 <Image
@@ -165,11 +168,15 @@ const HomePage = () => {
               { value: "24/7", label: "Online complaint intake" },
               { value: "3 steps", label: "Simple submission" },
               { value: "Secure", label: "Confidential records" },
-              { value: "Live", label: "Status updates" }
+              { value: "Live", label: "Status updates" },
             ].map((item) => (
               <div key={item.label} className="text-center md:text-left">
-                <p className="text-2xl font-bold text-green-800">{item.value}</p>
-                <p className="mt-1 text-xs text-gray-500 md:text-sm">{item.label}</p>
+                <p className="text-2xl font-bold text-green-800">
+                  {item.value}
+                </p>
+                <p className="mt-1 text-xs text-gray-500 md:text-sm">
+                  {item.label}
+                </p>
               </div>
             ))}
           </div>
@@ -179,14 +186,17 @@ const HomePage = () => {
           <div className="mx-auto max-w-6xl px-4 md:px-6">
             <div className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-green-800">
-                Services
+                SUPPORT & SERVICES
               </p>
               <h2 className="mt-3 text-3xl font-bold tracking-tight text-gray-900">
-                Everything you need in one place
+                Fast, transparent IT help at your fingertips{" "}
               </h2>
               <p className="mt-3 text-sm leading-6 text-gray-600">
-                From the first submission to the final update, the portal keeps your
-                complaint clear, recorded and easy to follow.
+                Whether you need hardware repairs, software installation,
+                network troubleshooting, or account access, our IT portal brings
+                every service together. Submit your ticket once, follow
+                technician updates in real time, and keep a complete record from
+                initial report to final resolution.
               </p>
             </div>
 
@@ -231,8 +241,8 @@ const HomePage = () => {
                 A clear process from start to resolution
               </h2>
               <p className="mt-4 max-w-md text-sm leading-6 text-gray-600">
-                Every complaint follows a structured workflow so nothing is missed
-                and every update is accountable.
+                Every complaint follows a structured workflow so nothing is
+                missed and every update is accountable.
               </p>
               <Link
                 href="/register-complaint"
@@ -275,11 +285,11 @@ const HomePage = () => {
               <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
                 <div>
                   <h2 className="max-w-xl text-2xl font-bold md:text-3xl">
-                    Have a concern about a healthcare service?
+                    Facing an issue with your system or network?{" "}
                   </h2>
                   <p className="mt-2 max-w-xl text-sm leading-6 text-green-100/80">
-                    Submit it online. The IHRA team will review your complaint and keep
-                    you informed.
+                    Submit a ticket online. Our IT team will review your request
+                    and keep you updated.
                   </p>
                 </div>
 
@@ -288,7 +298,7 @@ const HomePage = () => {
                     href="/register-complaint"
                     className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-green-900 transition hover:bg-green-50"
                   >
-                    File a complaint
+                    Submit a ticket
                     <ArrowRight size={16} />
                   </Link>
                   <Link

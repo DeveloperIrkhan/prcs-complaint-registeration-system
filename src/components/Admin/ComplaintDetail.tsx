@@ -1,6 +1,10 @@
 "use client";
 
-import { sendMessageAction, updateComplaintAction } from "@/actions/complaints";
+import {
+  sendMessageAction,
+  updateComplaintAction,
+  updateComplaintStatusAction
+} from "@/actions/complaints";
 import Conversation from "@/components/Admin/Conversation";
 import Spinner from "@/components/Spinner/Spinner";
 import { Button } from "@/components/ui/button";
@@ -35,6 +39,9 @@ const ComplaintDetail = ({
 }: ComplaintDetailProps) => {
   const router = useRouter();
   const [status, setStatus] = useState<complaintStatus | "">(
+    complaint.complaintStatus ?? ""
+  );
+  const [savedStatus, setSavedStatus] = useState<complaintStatus | "">(
     complaint.complaintStatus ?? ""
   );
   const [priority, setPriority] = useState<complaintPriority | "">(
@@ -76,6 +83,22 @@ const ComplaintDetail = ({
     setIsUpdating(true);
 
     try {
+      const statusChanged = Boolean(status) && status !== savedStatus;
+
+      if (statusChanged && status) {
+        const statusResponse = await updateComplaintStatusAction({
+          complaintId: complaint._id,
+          complaintStatus: status
+        });
+
+        if (!statusResponse.success) {
+          toast.error(statusResponse.message, { autoClose: 3000 });
+          return;
+        }
+
+        setSavedStatus(status);
+      }
+
       const response = await updateComplaintAction({
         complaintId: complaint._id,
         priority: (priority || complaintPriority.low) as complaintPriority,
@@ -87,10 +110,16 @@ const ComplaintDetail = ({
         return;
       }
 
-      toast.success(response.message, { autoClose: 2000 });
+      toast.success(
+        statusChanged
+          ? "Complaint status and details updated."
+          : response.message,
+        { autoClose: 2000 }
+      );
       setPriority(response.complaint.priority ?? complaintPriority.low);
       setAssignedTo(response.complaint.assignedTo ?? "");
       setStatus(response.complaint.complaintStatus ?? "");
+      setSavedStatus(response.complaint.complaintStatus ?? "");
       router.refresh();
     } catch {
       toast.error("Could not update the complaint. Please try again.");
@@ -161,7 +190,6 @@ const ComplaintDetail = ({
                 <Label className="my-2">Status</Label>
                 <Select
                   value={status}
-                  disabled
                   onValueChange={(value: complaintStatus) => setStatus(value)}
                 >
                   <SelectTrigger className="mt-1 w-full bg-white">
@@ -169,12 +197,24 @@ const ComplaintDetail = ({
                   </SelectTrigger>
                   <SelectContent>
                     {Object.values(complaintStatus).map((option) => (
-                      <SelectItem key={option} value={option}>
+                      <SelectItem
+                        key={option}
+                        value={option}
+                        disabled={
+                          option === complaintStatus.closed &&
+                          savedStatus !== complaintStatus.resolved
+                        }
+                      >
                         {option.replace("_", " ")}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {savedStatus !== complaintStatus.resolved && (
+                  <p className="mt-1.5 text-xs text-gray-500">
+                    A complaint can only be closed after it has been resolved.
+                  </p>
+                )}
               </div>
 
               <div>

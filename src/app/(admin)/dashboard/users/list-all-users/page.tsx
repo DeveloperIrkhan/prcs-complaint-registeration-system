@@ -15,9 +15,9 @@ const Page = async () => {
   return (
     <div className="px-1 py-2">
       <SectionHeading
-        title="Team Members"
+        title="Employees"
         lineColor="bg-green-800"
-        subtitle="Activate accounts, manage access and reset passwords for the complaint team."
+        subtitle="Add or remove employees, update their profile, manage access and reset passwords."
         subtitleColor="text-gray-600"
         textColor="text-green-800"
       />
