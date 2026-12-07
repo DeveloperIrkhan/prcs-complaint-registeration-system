@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select";
+import { complaintApprovalStatus } from "@/enums/complaintApprovalStatus";
 import { complaintPriority } from "@/enums/complaintPriority";
 import { complaintStatus } from "@/enums/complaintStatus";
 import { IComplaint, IMessages } from "@/interfaces/interfaces";
@@ -80,6 +81,8 @@ const ComplaintDetail = ({
   };
 
   const handleUpdate = async () => {
+    if (!isApproved) return;
+
     setIsUpdating(true);
 
     try {
@@ -130,6 +133,10 @@ const ComplaintDetail = ({
 
   const registeredAt = new Date(complaint.registrationTime);
   const canSend = inputComment.trim().length > 0 && !isSending;
+  const approvalStatus =
+    complaint.approvalStatus ?? complaintApprovalStatus.pending;
+  const isApproved = approvalStatus === complaintApprovalStatus.approved;
+  const isRejected = approvalStatus === complaintApprovalStatus.rejected;
 
   return (
     <div className="mx-auto mt-6 max-w-3xl pb-10">
@@ -185,12 +192,38 @@ const ComplaintDetail = ({
               </div>
             </div>
 
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold capitalize ${
+                  isApproved
+                    ? "bg-green-100 text-green-800"
+                    : isRejected
+                      ? "bg-red-100 text-red-800"
+                      : "bg-blue-100 text-blue-800"
+                }`}
+              >
+                Approval: {approvalStatus}
+              </span>
+              {complaint.reviewedAt && (
+                <span className="text-xs text-gray-500">
+                  Reviewed on{" "}
+                  {new Date(complaint.reviewedAt).toLocaleDateString()}
+                </span>
+              )}
+              {isRejected && complaint.rejectionReason?.trim() && (
+                <span className="text-xs text-red-700">
+                  Reason: {complaint.rejectionReason}
+                </span>
+              )}
+            </div>
+
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <div>
                 <Label className="my-2">Status</Label>
                 <Select
                   value={status}
                   onValueChange={(value: complaintStatus) => setStatus(value)}
+                  disabled={!isApproved}
                 >
                   <SelectTrigger className="mt-1 w-full bg-white">
                     <SelectValue placeholder="Select status" />
@@ -210,52 +243,75 @@ const ComplaintDetail = ({
                     ))}
                   </SelectContent>
                 </Select>
-                {savedStatus !== complaintStatus.resolved && (
+                {!isApproved ? (
                   <p className="mt-1.5 text-xs text-gray-500">
-                    A complaint can only be closed after it has been resolved.
+                    Approve this complaint before changing its status.
                   </p>
+                ) : (
+                  savedStatus !== complaintStatus.resolved && (
+                    <p className="mt-1.5 text-xs text-gray-500">
+                      A complaint can only be closed after it has been resolved.
+                    </p>
+                  )
                 )}
               </div>
 
-              <div>
-                <Label className="my-2">Priority</Label>
-                <Select
-                  value={priority}
-                  onValueChange={(value: complaintPriority) =>
-                    setPriority(value)
-                  }
-                >
-                  <SelectTrigger className="mt-1 w-full border bg-white">
-                    <SelectValue placeholder="Select priority" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.values(complaintPriority).map((option) => (
-                      <SelectItem key={option} value={option}>
-                        {option}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              {isApproved ? (
+                <>
+                  <div>
+                    <Label className="my-2">Priority</Label>
+                    <Select
+                      value={priority}
+                      onValueChange={(value: complaintPriority) =>
+                        setPriority(value)
+                      }
+                    >
+                      <SelectTrigger className="mt-1 w-full border bg-white">
+                        <SelectValue placeholder="Select priority" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.values(complaintPriority).map((option) => (
+                          <SelectItem key={option} value={option}>
+                            {option}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-              <div>
-                <Label className="my-2">Assign to</Label>
-                <Select
-                  value={assignedTo}
-                  onValueChange={(value) => setAssignedTo(value)}
-                >
-                  <SelectTrigger className="mt-1 w-full border bg-white">
-                    <SelectValue placeholder="Select a team member" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {members.map((member) => (
-                      <SelectItem key={member._id} value={member._id}>
-                        {member.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+                  <div>
+                    <Label className="my-2">Assign to</Label>
+                    <Select
+                      value={assignedTo}
+                      onValueChange={(value) => setAssignedTo(value)}
+                    >
+                      <SelectTrigger className="mt-1 w-full border bg-white">
+                        <SelectValue placeholder="Select a team member" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {members.map((member) => (
+                          <SelectItem key={member._id} value={member._id}>
+                            {member.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </>
+              ) : (
+                <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-3 md:col-span-2">
+                  <p className="text-sm font-medium text-gray-700">
+                    {isRejected
+                      ? "This complaint was rejected."
+                      : "This complaint is awaiting approval."}
+                  </p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {isRejected
+                      ? "It cannot be assigned to the team. Open Manage Complaints to review the decision."
+                      : "Approve it from Manage Complaints before setting a priority or assigning a team member."}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -299,15 +355,17 @@ const ComplaintDetail = ({
             <span>{registeredAt.toTimeString()}</span>
           </div>
 
-          <div className="flex justify-end pt-2">
-            <Button
-              onClick={handleUpdate}
-              disabled={isUpdating}
-              className="rounded-lg bg-green-800 px-6 py-2 text-white transition hover:bg-green-900 disabled:bg-green-800/60"
-            >
-              {isUpdating ? "Updating..." : "Update changes"}
-            </Button>
-          </div>
+          {isApproved && (
+            <div className="flex justify-end pt-2">
+              <Button
+                onClick={handleUpdate}
+                disabled={isUpdating}
+                className="rounded-lg bg-green-800 px-6 py-2 text-white transition hover:bg-green-900 disabled:bg-green-800/60"
+              >
+                {isUpdating ? "Updating..." : "Update changes"}
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

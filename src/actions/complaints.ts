@@ -1,9 +1,13 @@
 "use server";
 
 import { SenderType } from "@/enums/SenderType";
+import { complaintApprovalStatus } from "@/enums/complaintApprovalStatus";
 import { complaintPriority } from "@/enums/complaintPriority";
 import { complaintStatus } from "@/enums/complaintStatus";
-import { sendEmailAsync } from "@/helpers/EmailSend";
+import {
+  sendComplaintDecisionEmail,
+  sendEmailAsync
+} from "@/helpers/EmailSend";
 import { getSessionUser } from "@/lib/auth";
 import ConnectDbAsync from "@/lib/DbConnection";
 import {
@@ -13,8 +17,10 @@ import {
 import Complaint from "@/models/complaint.model";
 import {
   appendComplaintMessage,
+  findComplaintById,
   findComplaintOwner,
   registerComplaint,
+  updateComplaintApproval,
   updateComplaintAssignment,
   updateComplaintStatus
 } from "@/services/complaints.service";
@@ -145,6 +151,22 @@ export async function updateComplaintAction(input: {
   }
 
   try {
+    const existing = await findComplaintById(input.complaintId);
+
+    if (!existing) {
+      return { success: false as const, message: "Complaint not found." };
+    }
+
+    if (
+      (existing.approvalStatus ?? complaintApprovalStatus.pending) !==
+      complaintApprovalStatus.approved
+    ) {
+      return {
+        success: false as const,
+        message: "Approve this complaint before assigning a priority or team member."
+      };
+    }
+
     const complaint = await updateComplaintAssignment(input.complaintId, {
       priority: input.priority,
       assignedTo: input.assignedTo || null
@@ -165,6 +187,100 @@ export async function updateComplaintAction(input: {
     return {
       success: false as const,
       message: "Unable to update the complaint."
+    };
+  }
+}
+
+export async function reviewComplaintAction(input: {
+  complaintId: string;
+  decision: complaintApprovalStatus.approved | complaintApprovalStatus.rejected;
+  reason?: string;
+}) {
+  const session = await getSessionUser();
+
+  if (!session) {
+    return { success: false as const, message: "Please sign in to continue." };
+  }
+
+  if (session.role !== "admin") {
+    return {
+      success: false as const,
+      message: "You are not allowed to perform this action."
+    };
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(input.complaintId)) {
+    return { success: false as const, message: "Invalid complaint id." };
+  }
+
+  if (
+    input.decision !== complaintApprovalStatus.approved &&
+    input.decision !== complaintApprovalStatus.rejected
+  ) {
+    return { success: false as const, message: "Select a valid decision." };
+  }
+
+  try {
+    const existing = await findComplaintById(input.complaintId);
+
+    if (!existing) {
+      return { success: false as const, message: "Complaint not found." };
+    }
+
+    if (
+      (existing.approvalStatus ?? complaintApprovalStatus.pending) !==
+      complaintApprovalStatus.pending
+    ) {
+      return {
+        success: false as const,
+        message: "This complaint has already been reviewed."
+      };
+    }
+
+    const complaint = await updateComplaintApproval(input.complaintId, {
+      approvalStatus: input.decision,
+      reviewedBy: session.id,
+      rejectionReason: input.reason
+    });
+
+    if (!complaint) {
+      return { success: false as const, message: "Complaint not found." };
+    }
+
+    revalidateComplaintViews();
+
+    const isApproved = input.decision === complaintApprovalStatus.approved;
+
+    try {
+      await sendComplaintDecisionEmail({
+        to: complaint.email,
+        name: complaint.name,
+        complaintId: complaint._id,
+        complaintType: complaint.complaintType,
+        decision: isApproved ? "approved" : "rejected",
+        reason: complaint.rejectionReason
+      });
+
+      return {
+        success: true as const,
+        message: isApproved
+          ? "Complaint approved and the applicant has been emailed."
+          : "Complaint rejected and the applicant has been emailed.",
+        complaint
+      };
+    } catch {
+      return {
+        success: true as const,
+        message: isApproved
+          ? "Complaint approved, but the notification email could not be sent."
+          : "Complaint rejected, but the notification email could not be sent.",
+        complaint
+      };
+    }
+  } catch {
+    return {
+      success: false as const,
+      message: "Unable to review the complaint right now."
     };
   }
 }

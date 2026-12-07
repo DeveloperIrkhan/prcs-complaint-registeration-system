@@ -7,6 +7,7 @@ Complaint registration and case management portal for the Islamabad Healthcare R
 - Public complaint registration with tracking IDs and email updates
 - Complaint tracking by tracking ID
 - Admin dashboard for complaints, assignments and team management
+- Admin approval/rejection of new complaints with email notifications
 - Technician dashboard for assigned complaints and status updates
 - Two-way messaging on each complaint
 - Role-based access control for admin and technician accounts
@@ -42,6 +43,9 @@ ACCESS_TOKEN_SECRET=replace-with-a-long-random-string
 REFRESH_TOKEN_SECRET=replace-with-a-long-random-string
 EMAIL_USER=your-gmail-address@gmail.com
 PASS_USER=your-gmail-app-password
+COMPLAINT_EMAIL_USER=
+COMPLAINT_EMAIL_PASS=
+COMPLAINT_EMAIL_FROM=mongo.db@ihra.gov.pk
 NEXT_APP_URL=http://localhost:3000
 SEED_ADMIN_NAME=Super Admin
 SEED_ADMIN_EMAIL=superadmin-ams@ihra.gov.pk
@@ -74,6 +78,12 @@ npm run seed
 Admins can open **Team > All members** and use **Reset** next to any account. A temporary password is generated, hashed and stored, then emailed with the portal login link. The user must choose a new password immediately after signing in.
 
 If email delivery fails, the temporary password is shown once in the admin dialog so it can be shared securely.
+
+## Complaint approvals
+
+Admins review new complaints on **Dashboard > Manage Complaints**. A complaint can be approved or rejected, and the applicant is emailed the decision.
+
+Approval and rejection emails are sent from `mongo.db@ihra.gov.pk`. Set `COMPLAINT_EMAIL_USER` and `COMPLAINT_EMAIL_PASS` to the credentials for that mailbox. If they are not set, the shared `EMAIL_USER` credentials are used, while the From address still defaults to `mongo.db@ihra.gov.pk`. Use `COMPLAINT_EMAIL_FROM` to override the From address.
 
 ## Scripts
 

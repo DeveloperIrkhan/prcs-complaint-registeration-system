@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { complaintApprovalStatus } from "../enums/complaintApprovalStatus";
 import { complaintStatus } from "../enums/complaintStatus";
 import { IComplaintModels } from "@/interfaces/interfaces";
 import { complaintPriority } from "@/enums/complaintPriority";
@@ -36,6 +37,18 @@ const complaintSchema = new mongoose.Schema(
       enum: Object.values(complaintStatus),
       default: complaintStatus.incomplete
     },
+    approvalStatus: {
+      type: String,
+      enum: Object.values(complaintApprovalStatus),
+      default: complaintApprovalStatus.pending
+    },
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+    reviewedAt: { type: Date, default: null },
+    rejectionReason: { type: String, trim: true, default: "" },
     registrationTime: { type: Date, default: Date.now },
     completionTime: { type: Date, default: null }
   },
@@ -43,6 +56,7 @@ const complaintSchema = new mongoose.Schema(
 );
 
 complaintSchema.index({ complaintStatus: 1, createdAt: -1 });
+complaintSchema.index({ approvalStatus: 1, createdAt: -1 });
 complaintSchema.index({ assignedTo: 1, createdAt: -1 });
 complaintSchema.index({ email: 1 });
 

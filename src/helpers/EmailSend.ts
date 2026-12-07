@@ -13,18 +13,41 @@ interface PasswordResetEmailOptions {
   temporaryPassword: string;
 }
 
-function createTransporter() {
+interface ComplaintDecisionEmailOptions {
+  to: string;
+  name: string;
+  complaintId: string;
+  complaintType: string;
+  decision: "approved" | "rejected";
+  reason?: string;
+}
+
+function createTransporter(kind: "default" | "complaint" = "default") {
+  const complaintUser = process.env.COMPLAINT_EMAIL_USER?.trim();
+  const useComplaintAccount = kind === "complaint" && Boolean(complaintUser);
+
   return nodemailer.createTransport({
     service: "gmail",
     auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.PASS_USER
+      user: useComplaintAccount ? complaintUser : process.env.EMAIL_USER,
+      pass:
+        (useComplaintAccount
+          ? process.env.COMPLAINT_EMAIL_PASS?.trim()
+          : undefined) || process.env.PASS_USER
     }
   });
 }
 
 function getAppUrl() {
   return (process.env.NEXT_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+}
+
+function getComplaintSenderAddress() {
+  return (
+    process.env.COMPLAINT_EMAIL_FROM?.trim() ||
+    process.env.COMPLAINT_EMAIL_USER?.trim() ||
+    "mongo.db@ihra.gov.pk"
+  );
 }
 
 function escapeHtml(value: string) {
@@ -167,6 +190,81 @@ export async function sendEmployeeWelcomeEmail({
     from: `"IHRA Support" <${process.env.EMAIL_USER}>`,
     to,
     subject: "Your IHRA Complaint Portal account",
+    html
+  });
+}
+
+export async function sendComplaintDecisionEmail({
+  to,
+  name,
+  complaintId,
+  complaintType,
+  decision,
+  reason
+}: ComplaintDecisionEmailOptions) {
+  const trackingUrl = `${getAppUrl()}/complaint-tracking/${complaintId}`;
+  const safeName = escapeHtml(name);
+  const safeComplaintId = escapeHtml(complaintId);
+  const safeComplaintType = escapeHtml(complaintType);
+  const safeReason = reason?.trim() ? escapeHtml(reason.trim()) : "";
+  const isApproved = decision === "approved";
+
+  const html = `
+    <div style="margin:0;padding:24px;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#111827;">
+      <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
+        <div style="background:${isApproved ? "#166534" : "#991b1b"};padding:28px 32px;">
+          <p style="margin:0;color:#ffffff;font-size:20px;font-weight:700;">IHRA Complaint Portal</p>
+          <p style="margin:6px 0 0;color:${isApproved ? "#bbf7d0" : "#fecaca"};font-size:13px;">Islamabad Healthcare Regulatory Authority</p>
+        </div>
+
+        <div style="padding:32px;">
+          <p style="margin:0 0 16px;font-size:15px;">Dear ${safeName},</p>
+          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">
+            ${
+              isApproved
+                ? "Your complaint has been <strong>approved</strong> and will be assigned to the relevant team for action."
+                : "Your complaint has been <strong>rejected</strong> by the administrator."
+            }
+          </p>
+
+          <div style="margin:24px 0;padding:18px 20px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;">
+            <p style="margin:0 0 8px;font-size:13px;color:#6b7280;">Complaint ID</p>
+            <p style="margin:0 0 12px;font-size:14px;font-weight:600;word-break:break-all;">${safeComplaintId}</p>
+            <p style="margin:0 0 8px;font-size:13px;color:#6b7280;">Complaint type</p>
+            <p style="margin:0;font-size:14px;font-weight:600;">${safeComplaintType}</p>
+          </div>
+
+          ${
+            !isApproved && safeReason
+              ? `<div style="margin:0 0 24px;padding:16px 20px;background:#fef2f2;border-left:4px solid #991b1b;border-radius:8px;">
+                   <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#991b1b;">Reason</p>
+                   <p style="margin:0;font-size:14px;line-height:1.6;color:#374151;">${safeReason}</p>
+                 </div>`
+              : ""
+          }
+
+          <a href="${trackingUrl}" style="display:inline-block;background:${isApproved ? "#166534" : "#991b1b"};color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:12px 22px;border-radius:10px;">
+            Track your complaint
+          </a>
+
+          <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#6b7280;">
+            If you have questions about this decision, contact the IHRA administrator.
+          </p>
+        </div>
+
+        <div style="padding:18px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;">
+          This is an automated message from the IHRA Complaint Portal. Please do not reply to this email.
+        </div>
+      </div>
+    </div>
+  `;
+
+  await createTransporter("complaint").sendMail({
+    from: `"IHRA Complaint Portal" <${getComplaintSenderAddress()}>`,
+    to,
+    subject: isApproved
+      ? "Your IHRA complaint has been approved"
+      : "Your IHRA complaint has been rejected",
     html
   });
 }

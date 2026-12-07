@@ -21,7 +21,7 @@ const Page = async () => {
       <SectionHeading
         title="Manage Complaints"
         lineColor="bg-green-800"
-        subtitle="Review, assign and follow up on every registered complaint."
+        subtitle="Approve or reject new complaints, then set priority and assign approved complaints to your team."
         subtitleColor="text-gray-600"
         textColor="text-green-800"
       />

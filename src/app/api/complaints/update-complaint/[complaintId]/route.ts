@@ -1,3 +1,4 @@
+import { complaintApprovalStatus } from "@/enums/complaintApprovalStatus";
 import { complaintPriority } from "@/enums/complaintPriority";
 import { forbidden, getAuthUser, unauthorized } from "@/lib/auth";
 import ConnectDbAsync from "@/lib/DbConnection";
@@ -40,6 +41,31 @@ export async function PUT(
     }
 
     await ConnectDbAsync();
+
+    const existing = await Complaint.findById(complaintId)
+      .select("approvalStatus")
+      .lean<{ approvalStatus?: complaintApprovalStatus } | null>();
+
+    if (!existing) {
+      return NextResponse.json(
+        { success: false, message: "Complaint not found." },
+        { status: 404 }
+      );
+    }
+
+    if (
+      (existing.approvalStatus ?? complaintApprovalStatus.pending) !==
+      complaintApprovalStatus.approved
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Approve this complaint before assigning a priority or team member."
+        },
+        { status: 400 }
+      );
+    }
 
     const complaint = await Complaint.findByIdAndUpdate(
       complaintId,

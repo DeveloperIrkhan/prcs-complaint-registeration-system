@@ -1,4 +1,5 @@
 import { SenderType } from "@/enums/SenderType";
+import { complaintApprovalStatus } from "@/enums/complaintApprovalStatus";
 import { complaintPriority } from "@/enums/complaintPriority";
 import { complaintStatus } from "@/enums/complaintStatus";
 import { ComplaintType } from "@/enums/ComplaintType/ComplaintType";
@@ -21,6 +22,10 @@ type LeanComplaint = {
   assignedTo?: unknown;
   priority?: complaintPriority;
   complaintStatus?: complaintStatus;
+  approvalStatus?: complaintApprovalStatus;
+  reviewedBy?: unknown;
+  reviewedAt?: Date | null;
+  rejectionReason?: string;
   registrationTime?: Date;
   completionTime?: Date | null;
   createdAt?: Date;
@@ -42,7 +47,7 @@ type LeanMessage = {
 };
 
 const publicFields =
-  "name email phone designation department complaint complaintType priority complaintStatus assignedTo registrationTime updatedAt";
+  "name email phone designation department complaint complaintType priority complaintStatus approvalStatus assignedTo registrationTime updatedAt";
 
 export function serializeComplaint(doc: LeanComplaint): IComplaint {
   return {
@@ -57,6 +62,11 @@ export function serializeComplaint(doc: LeanComplaint): IComplaint {
     assignedTo: doc.assignedTo ? String(doc.assignedTo) : null,
     priority: doc.priority,
     complaintStatus: doc.complaintStatus,
+    approvalStatus:
+      doc.approvalStatus ?? complaintApprovalStatus.pending,
+    reviewedBy: doc.reviewedBy ? String(doc.reviewedBy) : null,
+    reviewedAt: doc.reviewedAt ? new Date(doc.reviewedAt).toISOString() : null,
+    rejectionReason: doc.rejectionReason ?? "",
     registrationTime: new Date(
       doc.registrationTime ?? new Date()
     ).toISOString(),
@@ -171,6 +181,33 @@ export async function updateComplaintAssignment(
   const complaint = (await Complaint.findByIdAndUpdate(
     complaintId,
     { priority: input.priority, assignedTo: input.assignedTo || null },
+    { new: true }
+  ).lean()) as LeanComplaint | null;
+
+  return complaint ? serializeComplaint(complaint) : null;
+}
+
+export async function updateComplaintApproval(
+  complaintId: string,
+  input: {
+    approvalStatus: complaintApprovalStatus.approved | complaintApprovalStatus.rejected;
+    reviewedBy: string;
+    rejectionReason?: string;
+  }
+): Promise<IComplaint | null> {
+  await ConnectDbAsync();
+
+  const complaint = (await Complaint.findByIdAndUpdate(
+    complaintId,
+    {
+      approvalStatus: input.approvalStatus,
+      reviewedBy: input.reviewedBy,
+      reviewedAt: new Date(),
+      rejectionReason:
+        input.approvalStatus === complaintApprovalStatus.rejected
+          ? input.rejectionReason?.trim() ?? ""
+          : ""
+    },
     { new: true }
   ).lean()) as LeanComplaint | null;
 
