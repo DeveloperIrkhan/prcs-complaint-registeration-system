@@ -6,6 +6,7 @@ import { complaintPriority } from "@/enums/complaintPriority";
 import { complaintStatus } from "@/enums/complaintStatus";
 import {
   sendComplaintDecisionEmail,
+  sendComplaintUpdateEmail,
   sendEmailAsync
 } from "@/helpers/EmailSend";
 import { getSessionUser } from "@/lib/auth";
@@ -24,6 +25,7 @@ import {
   updateComplaintAssignment,
   updateComplaintStatus
 } from "@/services/complaints.service";
+import { getAppSettings } from "@/services/settings.service";
 import { getSessionUserById } from "@/services/users.service";
 import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
@@ -79,14 +81,26 @@ export async function registerComplaintAction(input: {
 
   try {
     const complaint = await registerComplaint(parsed.data);
+    const settings = await getAppSettings();
 
     revalidateComplaintViews();
+
+    if (!settings.notifications.notifyOnRegistered) {
+      return {
+        success: true as const,
+        message: "Complaint registered successfully.",
+        trackingId: complaint._id,
+        emailSent: false,
+        emailMessage: "Email notification is disabled in settings."
+      };
+    }
 
     try {
       await sendEmailAsync({
         userEmail: parsed.data.email,
         emailType: "Tracking",
-        trackingId: complaint._id
+        trackingId: complaint._id,
+        fromEmail: settings.notifications.complaintFromEmail
       });
 
       return {
@@ -178,6 +192,32 @@ export async function updateComplaintAction(input: {
 
     revalidateComplaintViews();
 
+    const assignmentChanged =
+      (existing.assignedTo ?? "") !== (input.assignedTo || "");
+
+    if (assignmentChanged && input.assignedTo) {
+      try {
+        const settings = await getAppSettings();
+
+        if (settings.notifications.notifyOnAssigned) {
+          const technician = await getSessionUserById(input.assignedTo);
+
+          await sendComplaintUpdateEmail({
+            to: complaint.email,
+            name: complaint.name,
+            complaintId: complaint._id,
+            complaintType: complaint.complaintType,
+            updateType: "assigned",
+            priority: complaint.priority,
+            technicianName: technician?.name,
+            fromEmail: settings.notifications.complaintFromEmail
+          });
+        }
+      } catch {
+        // Assignment succeeded; email is best-effort.
+      }
+    }
+
     return {
       success: true as const,
       message: "Complaint updated successfully.",
@@ -250,6 +290,17 @@ export async function reviewComplaintAction(input: {
     revalidateComplaintViews();
 
     const isApproved = input.decision === complaintApprovalStatus.approved;
+    const settings = await getAppSettings();
+
+    if (!settings.notifications.notifyOnApprovedRejected) {
+      return {
+        success: true as const,
+        message: isApproved
+          ? "Complaint approved. Email notification is disabled in settings."
+          : "Complaint rejected. Email notification is disabled in settings.",
+        complaint
+      };
+    }
 
     try {
       await sendComplaintDecisionEmail({
@@ -258,7 +309,8 @@ export async function reviewComplaintAction(input: {
         complaintId: complaint._id,
         complaintType: complaint.complaintType,
         decision: isApproved ? "approved" : "rejected",
-        reason: complaint.rejectionReason
+        reason: complaint.rejectionReason,
+        fromEmail: settings.notifications.complaintFromEmail
       });
 
       return {
@@ -349,6 +401,24 @@ export async function updateComplaintStatusAction(input: {
 
     revalidateComplaintViews();
 
+    try {
+      const settings = await getAppSettings();
+
+      if (settings.notifications.notifyOnStatusChanged) {
+        await sendComplaintUpdateEmail({
+          to: complaint.email,
+          name: complaint.name,
+          complaintId: complaint._id,
+          complaintType: complaint.complaintType,
+          updateType: "status",
+          complaintStatus: complaint.complaintStatus,
+          fromEmail: settings.notifications.complaintFromEmail
+        });
+      }
+    } catch {
+      // Status update succeeded; email is best-effort.
+    }
+
     return {
       success: true as const,
       message: "Complaint status updated.",
@@ -431,10 +501,13 @@ export async function sendTrackingEmailAction(trackingId: string) {
       return { success: false as const, message: "Complaint not found." };
     }
 
+    const settings = await getAppSettings().catch(() => null);
+
     await sendEmailAsync({
       userEmail: complaint.email,
       emailType: "Tracking",
-      trackingId
+      trackingId,
+      fromEmail: settings?.notifications.complaintFromEmail
     });
 
     return {

@@ -2,7 +2,7 @@
 
 import { images } from "@/app/Images";
 import { cn } from "@/lib/utils";
-import { FileText, LayoutDashboard, Menu, Users, X } from "lucide-react";
+import { ClipboardList, FileText, LayoutDashboard, Menu, Settings, Users, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -60,6 +60,12 @@ const SideBarComponent = () => {
         >
           <FileText size={20} className="text-green-800" /> All complaints
         </Link>
+        <Link
+          href="/dashboard/audit-logs"
+          className={linkClassFor("/dashboard/audit-logs")}
+        >
+          <ClipboardList size={20} className="text-green-800" /> Audit logs
+        </Link>
       </CollapsibleButton>
 
       <CollapsibleButton title="Employees">
@@ -70,6 +76,10 @@ const SideBarComponent = () => {
           <Users size={20} className="text-green-800" /> All employees
         </Link>
       </CollapsibleButton>
+
+      <Link href="/dashboard/settings" className={linkClassFor("/dashboard/settings")}>
+        <Settings size={20} className="text-green-800" /> Settings
+      </Link>
     </nav>
   );
 
