@@ -5,6 +5,7 @@ import {
   firstValidationError
 } from "@/lib/validation";
 import Complaint from "@/models/complaint.model";
+import { getAppSettings } from "@/services/settings.service";
 import { getSessionUserById } from "@/services/users.service";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -53,9 +54,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const settings = await getAppSettings();
+    const enabledType = settings.complaintTypes.find(
+      (type) => type.enabled && type.id === parsed.data.complaintType
+    );
+
+    if (!enabledType) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Selected complaint type is not available. Please choose another type."
+        },
+        { status: 400 }
+      );
+    }
+
     await ConnectDbAsync();
 
-    const newComplaint = await Complaint.create(parsed.data);
+    const newComplaint = await Complaint.create({
+      ...parsed.data,
+      complaintType: enabledType.id
+    });
 
     return NextResponse.json(
       {

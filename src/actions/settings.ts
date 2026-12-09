@@ -25,6 +25,7 @@ export async function saveAppSettingsAction(input: AppSettings) {
     revalidatePath("/dashboard/settings");
     revalidatePath("/dashboard/audit-logs");
     revalidatePath("/dashboard/manage-complaints");
+    revalidatePath("/register-complaint");
 
     return {
       success: true as const,

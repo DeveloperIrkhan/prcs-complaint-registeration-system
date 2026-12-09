@@ -2,7 +2,7 @@
 import { registerComplaintAction } from "@/actions/complaints";
 import { images } from "@/app/Images";
 import PublicPageShell from "@/components/Public/PublicPageShell";
-import { ComplaintType } from "@/enums/ComplaintType/ComplaintType";
+import type { ComplaintTypeConfig } from "@/lib/appSettings";
 import type { SessionUser } from "@/lib/types";
 import {
   complaintRegistrationSchema,
@@ -30,16 +30,6 @@ import {
   SelectValue
 } from "../ui/select";
 
-const complaintTypeLabels: Record<ComplaintType, string> = {
-  [ComplaintType.Network]: "Network",
-  [ComplaintType.Software]: "Software",
-  [ComplaintType.Hardware]: "Hardware",
-  [ComplaintType.Email]: "Email",
-  [ComplaintType.Printer]: "Printer",
-  [ComplaintType.InternetProblem]: "Internet problem",
-  [ComplaintType.Others]: "Other"
-};
-
 const highlights = [
   {
     icon: FileText,
@@ -60,10 +50,11 @@ const highlights = [
 
 type ComplaintRegistrationProps = {
   user: SessionUser;
+  complaintTypes: ComplaintTypeConfig[];
 };
 
-const ComplaintRegistration = ({ user }: ComplaintRegistrationProps) => {
-  const [complaintType, setComplaintType] = useState<ComplaintType | "">("");
+const ComplaintRegistration = ({ user, complaintTypes }: ComplaintRegistrationProps) => {
+  const [complaintType, setComplaintType] = useState("");
   const [complaint, setComplaint] = useState("");
   const [trackingId, setTrackingId] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -366,7 +357,7 @@ const ComplaintRegistration = ({ user }: ComplaintRegistrationProps) => {
                       </span>
                       <Select
                         value={complaintType}
-                        onValueChange={(value: ComplaintType) => {
+                        onValueChange={(value) => {
                           setComplaintType(value);
                           clearErrors();
                         }}
@@ -376,16 +367,21 @@ const ComplaintRegistration = ({ user }: ComplaintRegistrationProps) => {
                             errors.complaintType ? invalidClass : ""
                           }`}
                         >
-                          <SelectValue placeholder="Select a complaint type" />
+                          <SelectValue placeholder={complaintTypes.length > 0 ? "Select a complaint type" : "No complaint types available"} />
                         </SelectTrigger>
                         <SelectContent>
-                          {Object.values(ComplaintType).map((option) => (
-                            <SelectItem key={option} value={option}>
-                              {complaintTypeLabels[option]}
+                          {complaintTypes.map((option) => (
+                            <SelectItem key={option.id} value={option.id}>
+                              {option.label}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
+                      {complaintTypes.length === 0 && (
+                        <p className="mt-1.5 text-xs font-medium text-amber-700">
+                          Complaint types are not configured yet. Please contact an administrator.
+                        </p>
+                      )}
                       {fieldError("complaintType")}
                     </label>
 

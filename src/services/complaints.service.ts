@@ -2,7 +2,6 @@ import { SenderType } from "@/enums/SenderType";
 import { complaintApprovalStatus } from "@/enums/complaintApprovalStatus";
 import { complaintPriority } from "@/enums/complaintPriority";
 import { complaintStatus } from "@/enums/complaintStatus";
-import { ComplaintType } from "@/enums/ComplaintType/ComplaintType";
 import { IComplaint, IMessages } from "@/interfaces/interfaces";
 import type { AuthUser } from "@/lib/auth";
 import ConnectDbAsync from "@/lib/DbConnection";
@@ -18,7 +17,7 @@ type LeanComplaint = {
   designation?: string;
   department: string;
   complaint: string;
-  complaintType: ComplaintType;
+  complaintType: string;
   assignedTo?: unknown;
   priority?: complaintPriority;
   complaintStatus?: complaintStatus;
@@ -162,7 +161,7 @@ export async function registerComplaint(input: {
   phone?: string;
   designation?: string;
   department: string;
-  complaintType: ComplaintType;
+  complaintType: string;
   complaint: string;
 }): Promise<IComplaint> {
   await ConnectDbAsync();

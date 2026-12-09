@@ -18,7 +18,7 @@ const Page = async () => {
       <SectionHeading
         title="Settings"
         lineColor="bg-green-800"
-        subtitle="Configure complaint SLA targets and notification behavior."
+        subtitle="Configure complaint SLA targets, complaint types, and notification behavior."
         subtitleColor="text-gray-600"
         textColor="text-green-800"
       />

@@ -3,7 +3,6 @@ import { complaintApprovalStatus } from "../enums/complaintApprovalStatus";
 import { complaintStatus } from "../enums/complaintStatus";
 import { IComplaintModels } from "@/interfaces/interfaces";
 import { complaintPriority } from "@/enums/complaintPriority";
-import { ComplaintType } from "@/enums/ComplaintType/ComplaintType";
 
 const complaintSchema = new mongoose.Schema(
   {
@@ -18,8 +17,8 @@ const complaintSchema = new mongoose.Schema(
     department: { type: String, required: [true, "department is required!"] },
     complaintType: {
       type: String,
-      enum: Object.values(ComplaintType),
-      required: true
+      required: true,
+      trim: true
     },
     complaint: { type: String, required: [true, "complaint is requied must"] },
     assignedTo: {

@@ -8,6 +8,15 @@ const targetSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const complaintTypeSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true },
+    label: { type: String, required: true },
+    enabled: { type: Boolean, required: true, default: true }
+  },
+  { _id: false }
+);
+
 const appSettingSchema = new mongoose.Schema(
   {
     key: { type: String, required: true, unique: true, default: "global" },
@@ -32,6 +41,10 @@ const appSettingSchema = new mongoose.Schema(
       notifyOnAssigned: { type: Boolean, required: true, default: true },
       notifyOnStatusChanged: { type: Boolean, required: true, default: true },
       complaintFromEmail: { type: String, required: true, default: "mongo.db@ihra.gov.pk" }
+    },
+    complaintTypes: {
+      type: [complaintTypeSchema],
+      default: undefined
     }
   },
   { timestamps: true }

@@ -141,12 +141,22 @@ const ComplaintAccordion = ({
       <AccordionItem value="complaint" className="border-none">
         <AccordionTrigger className="hover:no-underline">
           <div className="flex w-full items-center justify-between gap-4 pr-2 text-left">
-            <span className="truncate text-sm font-medium text-gray-800">
-              {complaint.complaint}
-            </span>
-            <span className="shrink-0 rounded bg-white/70 px-2 py-1 text-xs font-semibold capitalize text-gray-700">
-              {displayStatus?.replace("_", " ") ?? "Unknown"}
-            </span>
+            <div className="min-w-0">
+              <span className="block truncate text-sm font-medium text-gray-800">
+                 {complaint.complaint}
+              </span>
+              <span className="text-xs text-gray-500">
+                {complaint.department}
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="rounded bg-white/70 px-2 py-1 text-xs font-medium text-gray-700">
+                {complaint.complaintType}
+              </span>
+              <span className="rounded bg-white/70 px-2 py-1 text-xs font-semibold capitalize text-gray-700">
+                {displayStatus?.replace("_", " ") ?? "Unknown"}
+              </span>
+            </div>
           </div>
         </AccordionTrigger>
 
@@ -177,6 +187,10 @@ const ComplaintAccordion = ({
                     <p className="text-gray-700">
                       {complaint.designation || "Not provided"}
                     </p>
+                  </div>
+                  <div>
+                    <Label className="text-gray-600">Complaint Type</Label>
+                    <p className="text-gray-700">{complaint.complaintType}</p>
                   </div>
                 </div>
 

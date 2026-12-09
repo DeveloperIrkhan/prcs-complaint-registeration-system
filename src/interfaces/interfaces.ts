@@ -1,7 +1,6 @@
 import { complaintApprovalStatus } from "@/enums/complaintApprovalStatus";
 import { complaintPriority } from "@/enums/complaintPriority";
 import { complaintStatus } from "@/enums/complaintStatus";
-import { ComplaintType } from "@/enums/ComplaintType/ComplaintType";
 import { SenderType } from "@/enums/SenderType";
 import { userRole } from "@/enums/userRole";
 import type { Types } from "mongoose";
@@ -15,7 +14,7 @@ export interface IComplaintModels {
   designation?: string;
   department: string;
   complaint: string;
-  complaintType: ComplaintType;
+  complaintType: string;
   assignedTo?: Types.ObjectId | null;
   priority?: complaintPriority;
   complaintStatus?: complaintStatus;
@@ -52,7 +51,7 @@ export interface IComplaint {
   designation?: string;
   department: string;
   complaint: string;
-  complaintType: ComplaintType;
+  complaintType: string;
   assignedTo?: string | null;
   priority?: complaintPriority;
   complaintStatus?: complaintStatus;

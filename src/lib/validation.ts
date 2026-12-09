@@ -1,4 +1,3 @@
-import { ComplaintType } from "@/enums/ComplaintType/ComplaintType";
 import { userRole } from "@/enums/userRole";
 import { z } from "zod";
 
@@ -77,9 +76,7 @@ export const complaintRegistrationSchema = z.object({
     .trim()
     .min(2, "Enter your department.")
     .max(80, "Department is too long."),
-  complaintType: z.nativeEnum(ComplaintType, {
-    error: "Select a valid complaint type."
-  }),
+  complaintType: z.string().trim().min(1, "Select a complaint type."),
   complaint: z
     .string()
     .trim()

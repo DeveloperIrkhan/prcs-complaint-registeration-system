@@ -22,10 +22,27 @@ export type NotificationSettings = {
   complaintFromEmail: string;
 };
 
+export type ComplaintTypeConfig = {
+  id: string;
+  label: string;
+  enabled: boolean;
+};
+
 export type AppSettings = {
   sla: SlaSettings;
   notifications: NotificationSettings;
+  complaintTypes: ComplaintTypeConfig[];
 };
+
+export const DEFAULT_COMPLAINT_TYPES: ComplaintTypeConfig[] = [
+  { id: "Network", label: "Network", enabled: true },
+  { id: "Software", label: "Software", enabled: true },
+  { id: "Hardware", label: "Hardware", enabled: true },
+  { id: "Email", label: "Email", enabled: true },
+  { id: "Printer", label: "Printer", enabled: true },
+  { id: "InternetProblem", label: "Internet problem", enabled: true },
+  { id: "Others", label: "Other", enabled: true }
+];
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   sla: {
@@ -44,11 +61,73 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     notifyOnAssigned: true,
     notifyOnStatusChanged: true,
     complaintFromEmail: "mongo.db@ihra.gov.pk"
-  }
+  },
+  complaintTypes: DEFAULT_COMPLAINT_TYPES
 };
 
+function slugifyComplaintType(value: string) {
+  return value
+    .trim()
+    .replace(/[^a-zA-Z0-9]+/g, " ")
+    .split(" ")
+    .filter(Boolean)
+    .map((part, index) =>
+      index === 0
+        ? part.charAt(0).toUpperCase() + part.slice(1)
+        : part.charAt(0).toUpperCase() + part.slice(1)
+    )
+    .join("");
+}
+
+function normalizeComplaintTypes(input: unknown): ComplaintTypeConfig[] {
+  if (!Array.isArray(input)) return DEFAULT_COMPLAINT_TYPES;
+
+  const usedIds = new Set<string>();
+  const normalized: ComplaintTypeConfig[] = [];
+
+  for (const item of input) {
+    if (!item || typeof item !== "object") continue;
+    const raw = item as Partial<ComplaintTypeConfig> & { value?: string; name?: string };
+
+    const labelSource =
+      typeof raw.label === "string" && raw.label.trim()
+        ? raw.label
+        : typeof raw.name === "string" && raw.name.trim()
+          ? raw.name
+          : typeof raw.id === "string"
+            ? raw.id
+            : "";
+
+    const label = labelSource.trim();
+    if (!label) continue;
+
+    const idSource =
+      typeof raw.id === "string" && raw.id.trim()
+        ? raw.id
+        : typeof raw.value === "string" && raw.value.trim()
+          ? raw.value
+          : slugifyComplaintType(label);
+
+    let id = slugifyComplaintType(idSource) || slugifyComplaintType(label);
+    if (!id) continue;
+
+    while (usedIds.has(id)) {
+      id = `${id}Type`;
+    }
+
+    usedIds.add(id);
+    normalized.push({
+      id,
+      label,
+      enabled: typeof raw.enabled === "boolean" ? raw.enabled : true
+    });
+  }
+
+  return normalized.length > 0 ? normalized : DEFAULT_COMPLAINT_TYPES;
+}
+
 export function normalizeAppSettings(input?: Partial<AppSettings> | null): AppSettings {
-  const raw = input ?? {};
+  const raw = (input ?? {}) as Partial<AppSettings> & { [key: string]: unknown };
   const sla = (raw.sla ?? {}) as Partial<SlaSettings>;
   const notifications = (raw.notifications ?? {}) as Partial<NotificationSettings>;
   const targets = (sla.targets ?? {}) as Partial<Record<complaintPriority, Partial<SlaTarget>>>;
@@ -119,8 +198,13 @@ export function normalizeAppSettings(input?: Partial<AppSettings> | null): AppSe
         typeof notifications.complaintFromEmail === "string" && notifications.complaintFromEmail.trim()
           ? notifications.complaintFromEmail.trim()
           : DEFAULT_APP_SETTINGS.notifications.complaintFromEmail
-    }
+    },
+    complaintTypes: normalizeComplaintTypes(raw.complaintTypes)
   };
+}
+
+export function getEnabledComplaintTypes(settings: AppSettings) {
+  return settings.complaintTypes.filter((type) => type.enabled);
 }
 
 export function slaTargetToHours(target: SlaTarget) {

@@ -1,5 +1,7 @@
 import ComplaintRegistration from "@/components/Client-Components/ComplaintRegistration";
 import { getSessionUser } from "@/lib/auth";
+import { getEnabledComplaintTypes } from "@/lib/appSettings";
+import { getAppSettings } from "@/services/settings.service";
 import { getSessionUserById } from "@/services/users.service";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -32,7 +34,10 @@ const Page = async () => {
     redirect("/change-password?redirect_url=%2Fregister-complaint");
   }
 
-  return <ComplaintRegistration user={user} />;
+  const settings = await getAppSettings();
+  const complaintTypes = getEnabledComplaintTypes(settings);
+
+  return <ComplaintRegistration user={user} complaintTypes={complaintTypes} />;
 };
 
 export default Page;

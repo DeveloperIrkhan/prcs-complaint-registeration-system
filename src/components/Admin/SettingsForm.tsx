@@ -5,8 +5,10 @@ import { complaintPriority } from "@/enums/complaintPriority";
 import {
   DEFAULT_APP_SETTINGS,
   type AppSettings,
+  type ComplaintTypeConfig,
   type SlaUnit
 } from "@/lib/appSettings";
+import { Plus, Trash2 } from "lucide-react";
 import React, { useState } from "react";
 import { toast } from "react-toastify";
 
@@ -25,9 +27,22 @@ const priorities: Array<{
   { key: complaintPriority.low, label: "Low", hint: "Can wait" }
 ];
 
+const makeComplaintTypeId = (label: string) =>
+  label
+    .trim()
+    .replace(/[^a-zA-Z0-9]+/g, " ")
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join("");
+
 const SettingsForm = ({ initialSettings }: Props) => {
-  const [settings, setSettings] = useState<AppSettings>(initialSettings);
+  const [settings, setSettings] = useState<AppSettings>({
+    ...initialSettings,
+    complaintTypes: initialSettings.complaintTypes ?? DEFAULT_APP_SETTINGS.complaintTypes
+  });
   const [saving, setSaving] = useState(false);
+  const [newTypeLabel, setNewTypeLabel] = useState("");
 
   const updateTarget = (
     priority: complaintPriority,
@@ -48,8 +63,70 @@ const SettingsForm = ({ initialSettings }: Props) => {
     }));
   };
 
+  const updateComplaintType = (
+    index: number,
+    patch: Partial<ComplaintTypeConfig>
+  ) => {
+    setSettings((prev) => ({
+      ...prev,
+      complaintTypes: prev.complaintTypes.map((item, i) =>
+        i === index ? { ...item, ...patch } : item
+      )
+    }));
+  };
+
+  const addComplaintType = () => {
+    const label = newTypeLabel.trim();
+    if (!label) {
+      toast.error("Enter a complaint type name.");
+      return;
+    }
+
+    const baseId = makeComplaintTypeId(label);
+    if (!baseId) {
+      toast.error("Enter a valid complaint type name.");
+      return;
+    }
+
+    const exists = settings.complaintTypes.some(
+      (t) => t.label.toLowerCase() === label.toLowerCase() || t.id.toLowerCase() === baseId.toLowerCase()
+    );
+    if (exists) {
+      toast.error("This complaint type already exists.");
+      return;
+    }
+
+    setSettings((prev) => ({
+      ...prev,
+      complaintTypes: [...prev.complaintTypes, { id: baseId, label, enabled: true }]
+    }));
+    setNewTypeLabel("");
+  };
+
+  const removeComplaintType = (index: number) => {
+    setSettings((prev) => ({
+      ...prev,
+      complaintTypes: prev.complaintTypes.filter((_, i) => i !== index)
+    }));
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const labels = settings.complaintTypes.map((t) => t.label.trim().toLowerCase());
+    if (settings.complaintTypes.some((t) => !t.label.trim())) {
+      toast.error("Each complaint type must have a name.");
+      return;
+    }
+    if (new Set(labels).size !== labels.length) {
+      toast.error("Complaint type names must be unique.");
+      return;
+    }
+    if (!settings.complaintTypes.some((t) => t.enabled)) {
+      toast.error("Enable at least one complaint type.");
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -156,6 +233,87 @@ const SettingsForm = ({ initialSettings }: Props) => {
               Controls when the SLA countdown begins.
             </p>
           </div>
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="mb-4">
+          <h2 className="text-lg font-semibold text-green-800">Complaint types</h2>
+          <p className="text-sm text-gray-500">
+            Manage the complaint types users can select when registering a complaint. Disabled types stay saved but cannot be selected for new complaints.
+          </p>
+        </div>
+
+        <div className="space-y-3">
+          {settings.complaintTypes.map((type, index) => (
+            <div
+              key={`${type.id}-${index}`}
+              className="flex flex-col gap-3 rounded-lg border border-gray-200 p-3 sm:flex-row sm:items-center"
+            >
+              <div className="flex-1">
+                <label className="mb-1 block text-xs font-medium text-gray-500">Label</label>
+                <input
+                  type="text"
+                  value={type.label}
+                  onChange={(e) => updateComplaintType(index, { label: e.target.value })}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-100"
+                  placeholder="Complaint type name"
+                />
+                <p className="mt-1 text-[11px] text-gray-400">ID: {type.id}</p>
+              </div>
+
+              <label className="flex items-center gap-2 text-sm text-gray-700 sm:pt-5">
+                <input
+                  type="checkbox"
+                  checked={type.enabled}
+                  onChange={(e) => updateComplaintType(index, { enabled: e.target.checked })}
+                  className="h-4 w-4 rounded border-gray-300 text-green-800 focus:ring-green-700"
+                />
+                Enabled
+              </label>
+
+              <button
+                type="button"
+                onClick={() => removeComplaintType(index)}
+                className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 sm:mt-5"
+                aria-label={`Delete ${type.label || "complaint type"}`}
+                title="Delete complaint type"
+              >
+                <Trash2 size={15} />
+                Delete
+              </button>
+            </div>
+          ))}
+
+          {settings.complaintTypes.length === 0 && (
+            <p className="rounded-lg border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-500">
+              No complaint types configured. Add at least one type so users can register complaints.
+            </p>
+          )}
+        </div>
+
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <input
+            type="text"
+            value={newTypeLabel}
+            onChange={(e) => setNewTypeLabel(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addComplaintType();
+              }
+            }}
+            placeholder="New complaint type (e.g. CCTV)"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-100"
+          />
+          <button
+            type="button"
+            onClick={addComplaintType}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-900"
+          >
+            <Plus size={16} />
+            Add type
+          </button>
         </div>
       </section>
 

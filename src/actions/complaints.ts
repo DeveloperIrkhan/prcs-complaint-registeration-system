@@ -80,8 +80,22 @@ export async function registerComplaintAction(input: {
   }
 
   try {
-    const complaint = await registerComplaint(parsed.data);
     const settings = await getAppSettings();
+    const enabledType = settings.complaintTypes.find(
+      (type) => type.enabled && type.id === parsed.data.complaintType
+    );
+
+    if (!enabledType) {
+      return {
+        success: false as const,
+        message: "Selected complaint type is not available. Please choose another type."
+      };
+    }
+
+    const complaint = await registerComplaint({
+      ...parsed.data,
+      complaintType: enabledType.id
+    });
 
     revalidateComplaintViews();
 
