@@ -29,7 +29,7 @@ const Page = async () => {
   ).length;
 
   return (
-    <div className="my-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="my-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <DashboardCard
         status="all"
         icon="total"
