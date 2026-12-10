@@ -178,7 +178,7 @@ const Page = async ({
               <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
                 <p className="font-semibold">Complaint rejected</p>
                 <p className="mt-1">
-                  This complaint has been rejected by the IHRA IT team.
+                  This complaint has been rejected by the IHRA IT support team.
                   Please contact the relevant department for further assistance.
                 </p>
               </div>
@@ -188,7 +188,7 @@ const Page = async ({
                 <p className="font-semibold">Complaint pending approval</p>
                 <p className="mt-1">
                   This complaint is currently under review by the IHRA IT
-                  team. You will be notified once a decision has been made.
+                  support team. You will be notified once a decision has been made.
                 </p>
               </div>
             )}
@@ -196,7 +196,7 @@ const Page = async ({
               <div className="mt-6 rounded-2xl border border-green-200 bg-green-50 p-5 text-sm text-green-800">
                 <p className="font-semibold">Complaint approved</p>
                 <p className="mt-1">
-                  This complaint has been approved by the IHRA IT team.
+                  This complaint has been approved by the IHRA IT support team.
                 </p>
               </div>
             )}

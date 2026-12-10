@@ -21,7 +21,7 @@ const Brand = () => (
     <div>
       <p className="text-lg font-bold tracking-wide text-green-800">IHRA</p>
       <p className="text-[10px] uppercase tracking-[0.2em] text-gray-500">
-        Complaint portal
+        IT Support Management System
       </p>
     </div>
   </Link>

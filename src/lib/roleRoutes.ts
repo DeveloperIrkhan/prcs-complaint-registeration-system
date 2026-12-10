@@ -1,6 +1,6 @@
 /**
  * Where each role lands after signing in. Employees file complaints, while
- * technicians and admins work from their dashboards.
+ * support staff and admins work from their dashboards.
  */
 export function homeRouteForRole(role?: string | null) {
   switch (role) {

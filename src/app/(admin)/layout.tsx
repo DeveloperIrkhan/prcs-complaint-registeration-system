@@ -6,18 +6,18 @@ import React from "react";
 export const metadata: Metadata = {
   title: {
     default: "Admin Panel",
-    template: "%s | IHRA Admin"
+    template: "%s | IHRA IT Support Management System"
   },
   description:
-    "Complaint management panel for the Islamabad Healthcare Regulatory Authority.",
+    "Administration panel for the IHRA IT Support Management System.",
   icons: {
     icon: "/favicon.ico"
   },
   keywords: [
-    "IHRA complaint system",
+    "IHRA IT Support Management System",
     "Islamabad Healthcare Regulatory Authority",
     "complaint management",
-    "online complaint portal",
+    "IT support management",
     "healthcare complaints"
   ],
   authors: [{ name: "IHRA" }],

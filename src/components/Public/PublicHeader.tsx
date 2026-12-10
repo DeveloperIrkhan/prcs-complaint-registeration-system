@@ -84,7 +84,7 @@ const PublicHeader = ({ active }: PublicHeaderProps) => {
               IHRA
             </p>
             <p className="text-[10px] uppercase tracking-[0.18em] text-gray-500">
-              Complaint portal
+              IT Support Management System
             </p>
           </div>
         </Link>

@@ -76,7 +76,7 @@ const HomePage = () => {
             <div>
               <span className="inline-flex items-center gap-2 rounded-full border border-green-200 bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-green-800">
                 <ShieldCheck size={14} />
-                Official IHRA complaint portal
+                Official IHRA IT Support Management System
               </span>
 
               <h1 className="mt-6 text-4xl font-bold leading-[1.1] tracking-tight text-gray-900 sm:text-5xl">
@@ -126,7 +126,7 @@ const HomePage = () => {
               <div className="relative overflow-hidden rounded-3xl border border-green-100 bg-white p-3 shadow-2xl">
                 <Image
                   src={images.MainPicture}
-                  alt="IHRA complaint portal illustration"
+                  alt="IHRA IT Support Management System illustration"
                   width={620}
                   height={460}
                   priority
@@ -195,7 +195,7 @@ const HomePage = () => {
                 Whether you need hardware repairs, software installation,
                 network troubleshooting, or account access, our IT portal brings
                 every service together. Submit your ticket once, follow
-                technician updates in real time, and keep a complete record from
+                support staff updates in real time, and keep a complete record from
                 initial report to final resolution.
               </p>
             </div>

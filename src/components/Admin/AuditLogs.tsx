@@ -131,7 +131,7 @@ function escapeHtml(value: string) {
 
 function senderLabel(sender?: string) {
   if (sender === "isAdmin" || sender === "admin") return "Admin";
-  if (sender === "isTechnician" || sender === "technician") return "Technician";
+  if (sender === "isTechnician" || sender === "technician") return "Support Staff";
   return sender || "Unknown";
 }
 
@@ -168,7 +168,7 @@ function buildSteps(complaint: IComplaint, technicianName: string) {
 
   if (complaint.assignedTo) {
     steps.push({
-      title: "Assigned to technician",
+      title: "Assigned to support staff",
       detail: `Assigned to ${technicianName}${complaint.priority ? ` with ${complaint.priority} priority.` : "."}`,
       time: complaint.updatedAt
     });
@@ -310,7 +310,7 @@ const AuditLogs = ({ complaints, members, settings = DEFAULT_APP_SETTINGS, conve
             </tr>`;
           })
           .join("")
-      : `<tr><td colspan="3" style="padding:10px;border:1px solid #d7e2d8;color:#666;">No comments between admin and technician.</td></tr>`;
+      : `<tr><td colspan="3" style="padding:10px;border:1px solid #d7e2d8;color:#666;">No comments between admin and support staff.</td></tr>`;
 
     const stepsHtml = steps
       .map(
@@ -354,7 +354,7 @@ const AuditLogs = ({ complaints, members, settings = DEFAULT_APP_SETTINGS, conve
     <img src="${logoUrl}" class="logo" alt="IHRA Logo" />
     <div>
       <p class="org">Islamabad Healthcare Regulatory Authority (IHRA)</p>
-      <p class="sub">Complaint Management System — Complaint Report</p>
+      <p class="sub">IT Support Management System — Complaint Report</p>
       <p class="sub">Islamabad, Pakistan</p>
     </div>
   </div>
@@ -372,7 +372,7 @@ const AuditLogs = ({ complaints, members, settings = DEFAULT_APP_SETTINGS, conve
       <tr><td class="label">Designation</td><td>${escapeHtml(complaint.designation || "—")}</td><td class="label">Complaint Type</td><td>${escapeHtml(complaint.complaintType || "—")}</td></tr>
       <tr><td class="label">Registered On</td><td>${escapeHtml(formatDate(complaint.registrationTime))}</td><td class="label">Completed On</td><td>${escapeHtml(formatDate(complaint.completionTime))}</td></tr>
       <tr><td class="label">Approval Status</td><td><span class="badge">${escapeHtml(approval)}</span></td><td class="label">Reviewed On</td><td>${escapeHtml(formatDate(complaint.reviewedAt))}</td></tr>
-      <tr><td class="label">Assigned Technician</td><td>${escapeHtml(technician)}</td><td class="label">Priority</td><td>${escapeHtml(complaint.priority || "—")}</td></tr>
+      <tr><td class="label">Assigned Support Staff</td><td>${escapeHtml(technician)}</td><td class="label">Priority</td><td>${escapeHtml(complaint.priority || "—")}</td></tr>
       <tr><td class="label">Complaint Status</td><td>${escapeHtml((complaint.complaintStatus || "—").replace("_", " "))}</td><td class="label">SLA Result</td><td>${escapeHtml(slaLabel[sla.state] ?? sla.state)} (Target: ${escapeHtml(formatSlaTarget(complaint.priority, settings))})</td></tr>
       <tr><td class="label">Total Time</td><td>${escapeHtml(formatDuration(sla.elapsedMs))}</td><td class="label">Due / Overdue</td><td>${escapeHtml(sla.dueAt ? formatDate(sla.dueAt) : "N/A")}${sla.state === "breached" && sla.remainingMs !== null ? ` (Over by ${escapeHtml(formatDuration(Math.abs(sla.remainingMs)))})` : ""}</td></tr>
       <tr><td class="label">Complaint Description</td><td colspan="3">${escapeHtml(complaint.complaint || "—")}</td></tr>
@@ -396,7 +396,7 @@ const AuditLogs = ({ complaints, members, settings = DEFAULT_APP_SETTINGS, conve
   </div>
 
   <div class="section">
-    <h2>Admin / Technician Comments</h2>
+    <h2>Admin / Support Staff Comments</h2>
     <table>
       <thead>
         <tr style="background:#f3f7f4;">
@@ -410,7 +410,7 @@ const AuditLogs = ({ complaints, members, settings = DEFAULT_APP_SETTINGS, conve
   </div>
 
   <div class="footer">
-    <div>IHRA Complaint Management System — Confidential report</div>
+    <div>IHRA IT Support Management System — Confidential report</div>
     <div>Printed from Reports module</div>
   </div>
 
@@ -481,7 +481,7 @@ const AuditLogs = ({ complaints, members, settings = DEFAULT_APP_SETTINGS, conve
 
         <div className="relative w-full lg:max-w-xs">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, technician, ID..." className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm text-gray-800 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-100" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, support staff, ID..." className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm text-gray-800 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-100" />
         </div>
       </div>
 
@@ -513,7 +513,7 @@ const AuditLogs = ({ complaints, members, settings = DEFAULT_APP_SETTINGS, conve
           <table className="min-w-full divide-y divide-gray-200 text-sm">
             <thead className="bg-gray-50">
               <tr>
-                {["Complaint", "Registered", "Approval", "Reviewed / Reason", "Technician", "Priority / SLA", "Status", "Completed", "Total time", "SLA result", "Actions"].map((h) => (
+                {["Complaint", "Registered", "Approval", "Reviewed / Reason", "Support Staff", "Priority / SLA", "Status", "Completed", "Total time", "SLA result", "Actions"].map((h) => (
                   <th key={h} className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                     {h}
                   </th>
@@ -649,7 +649,7 @@ const AuditLogs = ({ complaints, members, settings = DEFAULT_APP_SETTINGS, conve
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/assets/Logo.png" alt="IHRA Logo" className="h-12 w-12 rounded bg-white/10 object-contain p-1" />
                   <div>
-                    <p className="text-xs uppercase tracking-[0.18em] text-green-100/80">IHRA Complaint Management System</p>
+                    <p className="text-xs uppercase tracking-[0.18em] text-green-100/80">IHRA IT Support Management System</p>
                     <h3 className="text-lg font-semibold">Complaint Report</h3>
                     <p className="mt-0.5 font-mono text-[11px] text-green-100/80">{complaint._id}</p>
                   </div>
@@ -685,7 +685,7 @@ const AuditLogs = ({ complaints, members, settings = DEFAULT_APP_SETTINGS, conve
                   <Detail label="Completed On" value={formatDate(complaint.completionTime)} />
                   <Detail label="Approval Status" value={approval} badgeClass={approvalStyles[approval]} />
                   <Detail label="Reviewed On" value={formatDate(complaint.reviewedAt)} />
-                  <Detail label="Assigned Technician" value={technician} />
+                  <Detail label="Assigned Support Staff" value={technician} />
                   <Detail label="Priority" value={complaint.priority || "—"} badgeClass={priorityStyles[complaint.priority ?? ""]} />
                   <Detail label="Status" value={(complaint.complaintStatus || "—").replace("_", " ")} badgeClass={statusStyles[complaint.complaintStatus ?? ""]} />
                   <Detail label="SLA Result" value={`${slaLabel[sla.state]} (Target: ${formatSlaTarget(complaint.priority, settings)})`} badgeClass={slaBadge[sla.state]} />
@@ -726,11 +726,11 @@ const AuditLogs = ({ complaints, members, settings = DEFAULT_APP_SETTINGS, conve
                 </div>
 
                 <div className="mt-6">
-                  <h4 className="text-sm font-semibold text-green-800">Admin / Technician Comments</h4>
+                  <h4 className="text-sm font-semibold text-green-800">Admin / Support Staff Comments</h4>
                   <div className="mt-3 space-y-2">
                     {messages.length === 0 ? (
                       <p className="rounded-lg border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-500">
-                        No comments between admin and technician.
+                        No comments between admin and support staff.
                       </p>
                     ) : (
                       messages.map((m, i) => (

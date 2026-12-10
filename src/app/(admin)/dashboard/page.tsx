@@ -3,7 +3,12 @@ import { complaintApprovalStatus } from "@/enums/complaintApprovalStatus";
 import { complaintStatus } from "@/enums/complaintStatus";
 import { getSessionUser } from "@/lib/auth";
 import { listComplaints } from "@/services/complaints.service";
-import { ArrowRight, CalendarDays, ClipboardList, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  ClipboardList,
+  ShieldCheck,
+} from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import React from "react";
@@ -13,13 +18,13 @@ const statusBadge: Record<string, string> = {
   [complaintStatus.incomplete]: "bg-gray-100 text-gray-700",
   [complaintStatus.in_progress]: "bg-amber-100 text-amber-800",
   [complaintStatus.resolved]: "bg-green-100 text-green-800",
-  [complaintStatus.closed]: "bg-green-100 text-green-800"
+  [complaintStatus.closed]: "bg-green-100 text-green-800",
 };
 
 const approvalBadge: Record<string, string> = {
   [complaintApprovalStatus.pending]: "bg-blue-100 text-blue-800",
   [complaintApprovalStatus.approved]: "bg-green-100 text-green-800",
-  [complaintApprovalStatus.rejected]: "bg-red-100 text-red-800"
+  [complaintApprovalStatus.rejected]: "bg-red-100 text-red-800",
 };
 
 function formatDate(value?: string) {
@@ -29,7 +34,7 @@ function formatDate(value?: string) {
   return d.toLocaleDateString(undefined, {
     year: "numeric",
     month: "short",
-    day: "numeric"
+    day: "numeric",
   });
 }
 
@@ -46,31 +51,34 @@ const Page = async () => {
     (item) =>
       (item.complaintStatus === complaintStatus.closed ||
         item.complaintStatus === complaintStatus.resolved) &&
-      item.approvalStatus !== complaintApprovalStatus.rejected
+      item.approvalStatus !== complaintApprovalStatus.rejected,
   ).length;
   const processing = complaints.filter(
-    (item) => item.complaintStatus === complaintStatus.in_progress
+    (item) => item.complaintStatus === complaintStatus.in_progress,
   ).length;
   const pending = complaints.filter(
     (item) =>
       item.complaintStatus === complaintStatus.pending ||
-      item.complaintStatus === complaintStatus.incomplete
+      item.complaintStatus === complaintStatus.incomplete,
   ).length;
 
   const awaitingApproval = complaints.filter(
-    (item) => (item.approvalStatus ?? complaintApprovalStatus.pending) === complaintApprovalStatus.pending
+    (item) =>
+      (item.approvalStatus ?? complaintApprovalStatus.pending) ===
+      complaintApprovalStatus.pending,
   ).length;
   const approved = complaints.filter(
-    (item) => item.approvalStatus === complaintApprovalStatus.approved
+    (item) => item.approvalStatus === complaintApprovalStatus.approved,
   ).length;
   const rejected = complaints.filter(
-    (item) => item.approvalStatus === complaintApprovalStatus.rejected
+    (item) => item.approvalStatus === complaintApprovalStatus.rejected,
   ).length;
 
   const recentComplaints = [...complaints]
     .sort(
       (a, b) =>
-        new Date(b.registrationTime).getTime() - new Date(a.registrationTime).getTime()
+        new Date(b.registrationTime).getTime() -
+        new Date(a.registrationTime).getTime(),
     )
     .slice(0, 6);
 
@@ -78,8 +86,14 @@ const Page = async () => {
     weekday: "long",
     year: "numeric",
     month: "long",
-    day: "numeric"
+    day: "numeric",
   });
+
+  const now = new Date();
+  const dayName = now.toLocaleDateString(undefined, { weekday: "long" });
+  const monthName = now.toLocaleDateString(undefined, { month: "long" });
+  const dayNumber = now.toLocaleDateString(undefined, { day: "numeric" });
+  const year = now.toLocaleDateString(undefined, { year: "numeric" });
 
   const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
 
@@ -97,7 +111,8 @@ const Page = async () => {
               Welcome back, {session.name?.split(" ")[0] || "Admin"}
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-green-50/85">
-              Monitor complaint activity, review new requests, and keep resolutions on track.
+              Monitor complaint activity, review new requests, and keep
+              resolutions on track.
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm text-green-50 ring-1 ring-white/15 backdrop-blur-sm">
@@ -159,8 +174,12 @@ const Page = async () => {
         <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm xl:col-span-2">
           <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
             <div>
-              <h2 className="text-base font-semibold text-gray-900">Recent complaints</h2>
-              <p className="text-xs text-gray-500">Latest complaints submitted by users</p>
+              <h2 className="text-base font-semibold text-gray-900">
+                Recent complaints
+              </h2>
+              <p className="text-xs text-gray-500">
+                Latest complaints submitted by users
+              </p>
             </div>
             <Link
               href="/dashboard/manage-complaints"
@@ -174,44 +193,60 @@ const Page = async () => {
             <table className="min-w-full text-sm">
               <thead className="bg-gray-50 text-left">
                 <tr>
-                  {["Complainant", "Type", "Status", "Approval", "Date"].map((h) => (
-                    <th
-                      key={h}
-                      className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500"
-                    >
-                      {h}
-                    </th>
-                  ))}
+                  {["Complainant", "Type", "Status", "Approval", "Date"].map(
+                    (h) => (
+                      <th
+                        key={h}
+                        className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500"
+                      >
+                        {h}
+                      </th>
+                    ),
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {recentComplaints.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-5 py-10 text-center text-sm text-gray-500">
+                    <td
+                      colSpan={5}
+                      className="px-5 py-10 text-center text-sm text-gray-500"
+                    >
                       No complaints found yet.
                     </td>
                   </tr>
                 ) : (
                   recentComplaints.map((c) => {
-                    const approval = c.approvalStatus ?? complaintApprovalStatus.pending;
+                    const approval =
+                      c.approvalStatus ?? complaintApprovalStatus.pending;
                     return (
                       <tr key={c._id} className="hover:bg-gray-50/70">
                         <td className="px-5 py-3">
                           <p className="font-medium text-gray-800">{c.name}</p>
-                          <p className="max-w-55 truncate text-xs text-gray-500">{c.department}</p>
+                          <p className="max-w-55 truncate text-xs text-gray-500">
+                            {c.department}
+                          </p>
                         </td>
-                        <td className="px-5 py-3 text-gray-600">{c.complaintType}</td>
+                        <td className="px-5 py-3 text-gray-600">
+                          {c.complaintType}
+                        </td>
                         <td className="px-5 py-3">
-                          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${statusBadge[c.complaintStatus ?? ""] ?? "bg-gray-100 text-gray-700"}`}>
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${statusBadge[c.complaintStatus ?? ""] ?? "bg-gray-100 text-gray-700"}`}
+                          >
                             {(c.complaintStatus ?? "unknown").replace("_", " ")}
                           </span>
                         </td>
                         <td className="px-5 py-3">
-                          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${approvalBadge[approval] ?? "bg-gray-100 text-gray-700"}`}>
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${approvalBadge[approval] ?? "bg-gray-100 text-gray-700"}`}
+                          >
                             {approval}
                           </span>
                         </td>
-                        <td className="px-5 py-3 whitespace-nowrap text-gray-500">{formatDate(c.registrationTime)}</td>
+                        <td className="px-5 py-3 whitespace-nowrap text-gray-500">
+                          {formatDate(c.registrationTime)}
+                        </td>
                       </tr>
                     );
                   })
@@ -228,21 +263,42 @@ const Page = async () => {
                 <ShieldCheck size={18} />
               </div>
               <div>
-                <h2 className="text-base font-semibold text-gray-900">Approval overview</h2>
+                <h2 className="text-base font-semibold text-gray-900">
+                  Approval overview
+                </h2>
                 <p className="text-xs text-gray-500">Complaint review status</p>
               </div>
             </div>
 
             <div className="mt-5 space-y-3">
-              <OverviewRow label="Awaiting approval" value={awaitingApproval} total={total} color="bg-blue-600" />
-              <OverviewRow label="Approved" value={approved} total={total} color="bg-green-700" />
-              <OverviewRow label="Rejected" value={rejected} total={total} color="bg-red-500" />
+              <OverviewRow
+                label="Awaiting approval"
+                value={awaitingApproval}
+                total={total}
+                color="bg-blue-600"
+              />
+              <OverviewRow
+                label="Approved"
+                value={approved}
+                total={total}
+                color="bg-green-700"
+              />
+              <OverviewRow
+                label="Rejected"
+                value={rejected}
+                total={total}
+                color="bg-red-500"
+              />
             </div>
 
             <div className="mt-5 rounded-xl bg-gray-50 p-4">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-medium text-gray-700">Completion rate</span>
-                <span className="font-semibold text-green-800">{completionRate}%</span>
+                <span className="font-medium text-gray-700">
+                  Completion rate
+                </span>
+                <span className="font-semibold text-green-800">
+                  {completionRate}%
+                </span>
               </div>
               <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-gray-200">
                 <div
@@ -262,15 +318,29 @@ const Page = async () => {
                 <ClipboardList size={18} />
               </div>
               <div>
-                <h2 className="text-base font-semibold text-gray-900">Quick actions</h2>
+                <h2 className="text-base font-semibold text-gray-900">
+                  Quick actions
+                </h2>
                 <p className="text-xs text-gray-500">Common admin tasks</p>
               </div>
             </div>
 
             <div className="mt-4 space-y-2">
-              <QuickLink href="/dashboard/manage-complaints" label="Manage complaints" hint="Review, approve & assign" />
-              <QuickLink href="/dashboard/audit-logs" label="Reports" hint="Track SLA and print complaint reports" />
-              <QuickLink href="/dashboard/settings" label="Settings" hint="SLA, types & notifications" />
+              <QuickLink
+                href="/dashboard/manage-complaints"
+                label="Manage complaints"
+                hint="Review, approve & assign"
+              />
+              <QuickLink
+                href="/dashboard/audit-logs"
+                label="Reports"
+                hint="Track SLA and print complaint reports"
+              />
+              <QuickLink
+                href="/dashboard/settings"
+                label="Settings"
+                hint="SLA, types & notifications"
+              />
             </div>
           </section>
         </div>
@@ -283,7 +353,7 @@ function OverviewRow({
   label,
   value,
   total,
-  color
+  color,
 }: {
   label: string;
   value: number;
@@ -296,27 +366,46 @@ function OverviewRow({
       <div className="mb-1 flex items-center justify-between text-sm">
         <span className="text-gray-600">{label}</span>
         <span className="font-medium text-gray-800">
-          {value} <span className="text-xs font-normal text-gray-400">({percent}%)</span>
+          {value}{" "}
+          <span className="text-xs font-normal text-gray-400">
+            ({percent}%)
+          </span>
         </span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-gray-100">
-        <div className={`h-full rounded-full ${color}`} style={{ width: `${percent}%` }} />
+        <div
+          className={`h-full rounded-full ${color}`}
+          style={{ width: `${percent}%` }}
+        />
       </div>
     </div>
   );
 }
 
-function QuickLink({ href, label, hint }: { href: string; label: string; hint: string }) {
+function QuickLink({
+  href,
+  label,
+  hint,
+}: {
+  href: string;
+  label: string;
+  hint: string;
+}) {
   return (
     <Link
       href={href}
       className="group flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3 transition hover:border-green-700 hover:bg-green-50/50"
     >
       <div>
-        <p className="text-sm font-medium text-gray-800 group-hover:text-green-900">{label}</p>
+        <p className="text-sm font-medium text-gray-800 group-hover:text-green-900">
+          {label}
+        </p>
         <p className="text-xs text-gray-500">{hint}</p>
       </div>
-      <ArrowRight size={16} className="text-gray-400 transition group-hover:translate-x-0.5 group-hover:text-green-800" />
+      <ArrowRight
+        size={16}
+        className="text-gray-400 transition group-hover:translate-x-0.5 group-hover:text-green-800"
+      />
     </Link>
   );
 }

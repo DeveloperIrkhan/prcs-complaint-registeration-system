@@ -178,7 +178,7 @@ export default function Reports({ complaints, members, settings = DEFAULT_APP_SE
 
         <div className="relative w-full lg:max-w-xs">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, technician, ID..." className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm text-gray-800 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-100" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, support staff, ID..." className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm text-gray-800 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-100" />
         </div>
       </div>
 
@@ -208,7 +208,7 @@ export default function Reports({ complaints, members, settings = DEFAULT_APP_SE
           <table className="min-w-full divide-y divide-gray-200 text-sm">
             <thead className="bg-gray-50">
               <tr>
-                {["Complaint", "Registered", "Approval", "Reviewed / Reason", "Technician", "Priority / SLA", "Status", "Completed", "Total time", "SLA result", "Actions"].map((h) => (
+                {["Complaint", "Registered", "Approval", "Reviewed / Reason", "Support Staff", "Priority / SLA", "Status", "Completed", "Total time", "SLA result", "Actions"].map((h) => (
                   <th key={h} className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                     {h}
                   </th>

@@ -112,7 +112,7 @@ export async function sendPasswordResetEmail({
     <div style="margin:0;padding:24px;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#111827;">
       <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
         <div style="background:#166534;padding:28px 32px;">
-          <p style="margin:0;color:#ffffff;font-size:20px;font-weight:700;">IHRA Complaint Portal</p>
+          <p style="margin:0;color:#ffffff;font-size:20px;font-weight:700;">IHRA IT Support Management System</p>
           <p style="margin:6px 0 0;color:#bbf7d0;font-size:13px;">Islamabad Healthcare Regulatory Authority</p>
         </div>
 
@@ -141,7 +141,7 @@ export async function sendPasswordResetEmail({
         </div>
 
         <div style="padding:18px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;">
-          This is an automated message from the IHRA Complaint Portal. Please do not reply to this email.
+          This is an automated message from the IHRA IT Support Management System. Please do not reply to this email.
         </div>
       </div>
     </div>
@@ -150,7 +150,7 @@ export async function sendPasswordResetEmail({
   await createTransporter().sendMail({
     from: `"IHRA Support" <${process.env.EMAIL_USER}>`,
     to,
-    subject: "Your IHRA Complaint Portal password has been reset",
+    subject: "Your IHRA IT Support Management System password has been reset",
     html
   });
 }
@@ -167,14 +167,14 @@ export async function sendEmployeeWelcomeEmail({
     <div style="margin:0;padding:24px;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#111827;">
       <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
         <div style="background:#166534;padding:28px 32px;">
-          <p style="margin:0;color:#ffffff;font-size:20px;font-weight:700;">IHRA Complaint Portal</p>
+          <p style="margin:0;color:#ffffff;font-size:20px;font-weight:700;">IHRA IT Support Management System</p>
           <p style="margin:6px 0 0;color:#bbf7d0;font-size:13px;">Islamabad Healthcare Regulatory Authority</p>
         </div>
 
         <div style="padding:32px;">
           <p style="margin:0 0 16px;font-size:15px;">Dear ${safeName},</p>
           <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">
-            An account has been created for you on the IHRA Complaint Portal. Use the temporary password below for your first sign-in.
+            An account has been created for you on the IHRA IT Support Management System. Use the temporary password below for your first sign-in.
           </p>
 
           <div style="margin:24px 0;padding:18px 20px;background:#f0fdf4;border:1px dashed #166534;border-radius:12px;text-align:center;">
@@ -196,7 +196,7 @@ export async function sendEmployeeWelcomeEmail({
         </div>
 
         <div style="padding:18px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;">
-          This is an automated message from the IHRA Complaint Portal. Please do not reply to this email.
+          This is an automated message from the IHRA IT Support Management System. Please do not reply to this email.
         </div>
       </div>
     </div>
@@ -205,7 +205,7 @@ export async function sendEmployeeWelcomeEmail({
   await createTransporter().sendMail({
     from: `"IHRA Support" <${process.env.EMAIL_USER}>`,
     to,
-    subject: "Your IHRA Complaint Portal account",
+    subject: "Your IHRA IT Support Management System account",
     html
   });
 }
@@ -230,7 +230,7 @@ export async function sendComplaintDecisionEmail({
     <div style="margin:0;padding:24px;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#111827;">
       <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
         <div style="background:${isApproved ? "#166534" : "#991b1b"};padding:28px 32px;">
-          <p style="margin:0;color:#ffffff;font-size:20px;font-weight:700;">IHRA Complaint Portal</p>
+          <p style="margin:0;color:#ffffff;font-size:20px;font-weight:700;">IHRA IT Support Management System</p>
           <p style="margin:6px 0 0;color:${isApproved ? "#bbf7d0" : "#fecaca"};font-size:13px;">Islamabad Healthcare Regulatory Authority</p>
         </div>
 
@@ -270,14 +270,14 @@ export async function sendComplaintDecisionEmail({
         </div>
 
         <div style="padding:18px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;">
-          This is an automated message from the IHRA Complaint Portal. Please do not reply to this email.
+          This is an automated message from the IHRA IT Support Management System. Please do not reply to this email.
         </div>
       </div>
     </div>
   `;
 
   await createTransporter("complaint").sendMail({
-    from: `"IHRA Complaint Portal" <${getComplaintSenderAddress(fromEmail)}>`,
+    from: `"IHRA IT Support Management System" <${getComplaintSenderAddress(fromEmail)}>`,
     to,
     subject: isApproved
       ? "Your IHRA complaint has been approved"
@@ -308,7 +308,7 @@ export async function sendComplaintUpdateEmail({
 
   const detailRows = isAssigned
     ? `
-      ${safeTechnician ? `<p style="margin:0 0 8px;font-size:13px;color:#6b7280;">Assigned technician</p><p style="margin:0 0 12px;font-size:14px;font-weight:600;">${safeTechnician}</p>` : ""}
+      ${safeTechnician ? `<p style="margin:0 0 8px;font-size:13px;color:#6b7280;">Assigned support staff</p><p style="margin:0 0 12px;font-size:14px;font-weight:600;">${safeTechnician}</p>` : ""}
       ${safePriority ? `<p style="margin:0 0 8px;font-size:13px;color:#6b7280;">Priority</p><p style="margin:0;font-size:14px;font-weight:600;text-transform:capitalize;">${safePriority}</p>` : ""}
     `
     : `
@@ -320,7 +320,7 @@ export async function sendComplaintUpdateEmail({
     <div style="margin:0;padding:24px;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#111827;">
       <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
         <div style="background:#166534;padding:28px 32px;">
-          <p style="margin:0;color:#ffffff;font-size:20px;font-weight:700;">IHRA Complaint Portal</p>
+          <p style="margin:0;color:#ffffff;font-size:20px;font-weight:700;">IHRA IT Support Management System</p>
           <p style="margin:6px 0 0;color:#bbf7d0;font-size:13px;">Islamabad Healthcare Regulatory Authority</p>
         </div>
 
@@ -348,14 +348,14 @@ export async function sendComplaintUpdateEmail({
         </div>
 
         <div style="padding:18px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;">
-          This is an automated message from the IHRA Complaint Portal. Please do not reply to this email.
+          This is an automated message from the IHRA IT Support Management System. Please do not reply to this email.
         </div>
       </div>
     </div>
   `;
 
   await createTransporter("complaint").sendMail({
-    from: `"IHRA Complaint Portal" <${getComplaintSenderAddress(fromEmail)}>`,
+    from: `"IHRA IT Support Management System" <${getComplaintSenderAddress(fromEmail)}>`,
     to,
     subject: isAssigned
       ? "Your IHRA complaint has been assigned"

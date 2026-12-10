@@ -37,7 +37,7 @@ export default function ReportModal({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/assets/Logo.png" alt="IHRA Logo" className="h-11 w-11 rounded bg-white/10 object-contain p-1" />
             <div>
-              <p className="text-[11px] uppercase tracking-[0.18em] text-green-100/80">IHRA Complaint Management System</p>
+              <p className="text-[11px] uppercase tracking-[0.18em] text-green-100/80">IHRA IT Support Management System</p>
               <h3 className="text-lg font-semibold">Complaint report</h3>
               <p className="mt-0.5 font-mono text-[11px] text-green-100/80">{complaint._id}</p>
             </div>
@@ -101,10 +101,10 @@ export default function ReportModal({
             </div>
           </Section>
 
-          <Section title="Admin / technician comments">
+          <Section title="Admin / Support Staff comments">
             {messages.length === 0 ? (
               <p className="rounded-lg border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-500">
-                No comments were recorded between admin and technician.
+                No comments were recorded between admin and support staff.
               </p>
             ) : (
               <div className="space-y-2">

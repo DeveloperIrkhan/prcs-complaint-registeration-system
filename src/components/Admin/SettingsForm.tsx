@@ -350,7 +350,7 @@ const SettingsForm = ({ initialSettings }: Props) => {
           />
           <ToggleRow
             label="Complaint assigned"
-            description="Notify the complainant when a technician/priority assignment is saved."
+            description="Notify the complainant when a support staff/priority assignment is saved."
             checked={settings.notifications.notifyOnAssigned}
             onChange={(checked) =>
               setSettings((prev) => ({

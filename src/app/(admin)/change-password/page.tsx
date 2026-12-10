@@ -7,7 +7,7 @@ import React from "react";
 
 export const metadata: Metadata = {
   title: "Change Password",
-  description: "Update your IHRA complaint portal password."
+  description: "Update your IHRA IT Support Management System password."
 };
 
 type PageProps = {

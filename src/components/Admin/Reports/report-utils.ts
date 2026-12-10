@@ -43,7 +43,7 @@ export function slaLabel(state: string) {
 
 export function senderLabel(sender?: string) {
   if (sender === "isAdmin" || sender === "admin") return "Admin";
-  if (sender === "isTechnician" || sender === "technician") return "Technician";
+  if (sender === "isTechnician" || sender === "technician") return "Support Staff";
   return sender || "Unknown";
 }
 
@@ -81,7 +81,7 @@ export function buildSteps(complaint: IComplaint, technicianName: string) {
 
   if (complaint.assignedTo) {
     steps.push({
-      title: "Assigned to technician",
+      title: "Assigned to support staff",
       detail: `Assigned to ${technicianName}${complaint.priority ? ` (Priority: ${complaint.priority})` : ""}.`,
       time: complaint.updatedAt
     });
@@ -163,7 +163,7 @@ export function printComplaintReport(args: {
           </tr>`
         )
         .join("")
-    : `<tr><td colspan="3" style="padding:10px;border:1px solid #d9e3da;color:#666;">No comments were recorded between admin and technician.</td></tr>`;
+    : `<tr><td colspan="3" style="padding:10px;border:1px solid #d9e3da;color:#666;">No comments were recorded between admin and support staff.</td></tr>`;
 
   const html = `<!doctype html>
 <html>
@@ -193,7 +193,7 @@ export function printComplaintReport(args: {
     <img class="logo" src="${logoUrl}" alt="IHRA Logo" />
     <div>
       <h1>Islamabad Healthcare Regulatory Authority (IHRA)</h1>
-      <p class="sub">Complaint Management System</p>
+      <p class="sub">IT Support Management System</p>
       <p class="sub">Complaint Report</p>
     </div>
   </div>
@@ -228,7 +228,7 @@ export function printComplaintReport(args: {
   </div>
 
   <div class="section">
-    <h2>Admin / technician comments</h2>
+    <h2>Admin / Support Staff comments</h2>
     <table>
       <thead><tr><th>From</th><th>Comment</th><th>Date / time</th></tr></thead>
       <tbody>${commentsHtml}</tbody>
@@ -236,7 +236,7 @@ export function printComplaintReport(args: {
   </div>
 
   <div class="footer">
-    <div>IHRA Complaint Management System — Confidential</div>
+    <div>IHRA IT Support Management System — Confidential</div>
     <div>Reports module</div>
   </div>
   <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };</script>

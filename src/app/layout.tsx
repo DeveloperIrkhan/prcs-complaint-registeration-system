@@ -4,12 +4,12 @@ import React from "react";
 
 export const metadata: Metadata = {
   title: {
-    default: "IHRA Complaint Portal",
+    default: "IHRA IT Support Management System",
     template: "%s | IHRA"
   },
   description:
     "Register and track complaints with the Islamabad Healthcare Regulatory Authority.",
-  applicationName: "IHRA Complaint Portal"
+  applicationName: "IHRA IT Support Management System"
 };
 
 export default function RootLayout({

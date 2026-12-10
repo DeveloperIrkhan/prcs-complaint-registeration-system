@@ -4,7 +4,7 @@ import React from "react";
 
 export const metadata: Metadata = {
   title: "Staff Sign In",
-  description: "Sign in to the IHRA complaint management portal."
+  description: "Sign in to the IHRA IT Support Management System."
 };
 
 type PageProps = {

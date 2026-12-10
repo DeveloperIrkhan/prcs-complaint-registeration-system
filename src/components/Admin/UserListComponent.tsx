@@ -66,7 +66,7 @@ const emptyForm: EmployeeForm = {
 
 const roleOptions: { value: string; label: string }[] = [
   { value: userRole.isEmployee, label: "Employee" },
-  { value: userRole.isTechnician, label: "Technician" },
+  { value: userRole.isTechnician, label: "Support Staff" },
   { value: userRole.isAdmin, label: "Administrator" }
 ];
 
