@@ -9,7 +9,7 @@ import { redirect } from "next/navigation";
 import React from "react";
 
 export const metadata: Metadata = {
-  title: "Technician Dashboard",
+  title: "IT Support Dashboard",
   description: "View and update the complaints assigned to you.",
   icons: {
     icon: "/favicon.ico"
@@ -36,7 +36,7 @@ export default async function TechnicianLayout({
       <div className="flex flex-1 flex-col overflow-hidden">
         <header className="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-2 shadow-sm">
           <PageTitle className="ml-8 uppercase text-green-800 md:ml-0">
-            Technician panel
+            IT Support Dashboard
           </PageTitle>
 
           <UserLoginButton user={user} />

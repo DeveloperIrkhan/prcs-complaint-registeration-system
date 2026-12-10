@@ -259,7 +259,7 @@ const Page = async () => {
 
             <div className="mt-4 space-y-2">
               <QuickLink href="/dashboard/manage-complaints" label="Manage complaints" hint="Review, approve & assign" />
-              <QuickLink href="/dashboard/audit-logs" label="Audit logs" hint="Track SLA and activity" />
+              <QuickLink href="/dashboard/audit-logs" label="Reports" hint="Track SLA and print complaint reports" />
               <QuickLink href="/dashboard/settings" label="Settings" hint="SLA, types & notifications" />
             </div>
           </section>

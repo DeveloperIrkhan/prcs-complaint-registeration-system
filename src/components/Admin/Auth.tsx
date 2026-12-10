@@ -216,7 +216,7 @@ const Auth = ({ redirectUrl }: AuthProps) => {
         </main>
       </div>
 
-      <aside className="relative hidden w-[48%] flex-col justify-between overflow-hidden bg-gradient-to-br from-green-800 via-green-900 to-black p-12 text-white lg:flex">
+      <aside className="relative hidden w-[48%] flex-col justify-between overflow-hidden bg-linear-to-br from-green-800 via-green-900 to-black p-12 text-white lg:flex">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
         <div className="pointer-events-none absolute -bottom-28 -left-20 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
 

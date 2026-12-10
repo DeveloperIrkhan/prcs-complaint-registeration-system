@@ -67,7 +67,7 @@ const SideBarComponent = () => {
           href="/dashboard/audit-logs"
           className={linkClassFor("/dashboard/audit-logs")}
         >
-          <ClipboardList size={20} className="text-green-800" /> Audit logs
+          <ClipboardList size={20} className="text-green-800" /> Reports
         </Link>
       </CollapsibleButton>
 
