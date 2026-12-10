@@ -558,7 +558,7 @@ const AuditLogs = ({ complaints, members, settings = DEFAULT_APP_SETTINGS, conve
                       <td className="px-3 py-3 text-gray-600">
                         <p className="whitespace-nowrap text-xs">{formatDate(c.reviewedAt)}</p>
                         {approval === "rejected" && (
-                          <p className="mt-1 max-w-[220px] text-xs text-red-700">
+                          <p className="mt-1 max-w-55 text-xs text-red-700">
                             {c.rejectionReason?.trim() || "No reason provided"}
                           </p>
                         )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { CheckCircle2, Clock3, FileStack, LoaderCircle } from "lucide-react";
+import { CheckCircle2, Clock3, FileStack, LoaderCircle, XCircle } from "lucide-react";
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
 
@@ -9,13 +9,15 @@ export type DashboardIcon =
   | "total"
   | "completed"
   | "in_progress"
-  | "pending";
+  | "pending"
+  | "rejected";
 
 const icons = {
   total: FileStack,
   completed: CheckCircle2,
   in_progress: LoaderCircle,
-  pending: Clock3
+  pending: Clock3,
+  rejected: XCircle
 };
 
 interface IDashboardCardProps {

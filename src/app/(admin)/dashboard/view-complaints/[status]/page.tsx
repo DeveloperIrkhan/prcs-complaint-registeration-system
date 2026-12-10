@@ -1,5 +1,6 @@
 import ComplaintsTable from "@/components/Admin/ComplaintsTable";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { complaintApprovalStatus } from "@/enums/complaintApprovalStatus";
 import { complaintStatus } from "@/enums/complaintStatus";
 import { getSessionUser } from "@/lib/auth";
 import { listComplaints } from "@/services/complaints.service";
@@ -16,6 +17,8 @@ const titleForStatus = (status: string) => {
       return "Pending Complaints";
     case complaintStatus.in_progress:
       return "Complaints In Progress";
+    case "rejected":
+      return "Rejected Complaints";
     case "all":
       return "All Complaints";
     default:
@@ -29,8 +32,9 @@ const filterByStatus = (complaints: IComplaint[], status: string) => {
     case complaintStatus.resolved:
       return complaints.filter(
         (item) =>
-          item.complaintStatus === complaintStatus.closed ||
-          item.complaintStatus === complaintStatus.resolved
+          (item.complaintStatus === complaintStatus.closed ||
+            item.complaintStatus === complaintStatus.resolved) &&
+          item.approvalStatus !== complaintApprovalStatus.rejected
       );
     case complaintStatus.pending:
     case complaintStatus.incomplete:
@@ -42,6 +46,10 @@ const filterByStatus = (complaints: IComplaint[], status: string) => {
     case complaintStatus.in_progress:
       return complaints.filter(
         (item) => item.complaintStatus === complaintStatus.in_progress
+      );
+    case "rejected":
+      return complaints.filter(
+        (item) => item.approvalStatus === complaintApprovalStatus.rejected
       );
     case "all":
       return complaints;

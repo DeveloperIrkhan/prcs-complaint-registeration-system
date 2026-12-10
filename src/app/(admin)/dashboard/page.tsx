@@ -44,8 +44,9 @@ const Page = async () => {
   const total = complaints.length;
   const completed = complaints.filter(
     (item) =>
-      item.complaintStatus === complaintStatus.closed ||
-      item.complaintStatus === complaintStatus.resolved
+      (item.complaintStatus === complaintStatus.closed ||
+        item.complaintStatus === complaintStatus.resolved) &&
+      item.approvalStatus !== complaintApprovalStatus.rejected
   ).length;
   const processing = complaints.filter(
     (item) => item.complaintStatus === complaintStatus.in_progress
@@ -106,7 +107,7 @@ const Page = async () => {
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <DashboardCard
           status="all"
           icon="total"
@@ -142,6 +143,15 @@ const Page = async () => {
           heading="Completed"
           status={complaintStatus.closed}
           text="Resolved or closed"
+        />
+        <DashboardCard
+          icon="rejected"
+          status="rejected"
+          className="border border-red-100 bg-red-50/70 text-red-950 hover:border-red-300 hover:shadow-md"
+          iconClassName="bg-red-600 text-white ring-0"
+          totalNumber={rejected}
+          heading="Rejected"
+          text="Rejected complaints"
         />
       </div>
 

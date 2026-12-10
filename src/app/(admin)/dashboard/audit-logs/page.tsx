@@ -1,4 +1,4 @@
-import AuditLogs from "@/components/Admin/AuditLogs";
+import Reports from "@/components/Admin/Reports/Reports";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { getSessionUser } from "@/lib/auth";
 import { getConversationsFor, listComplaints } from "@/services/complaints.service";
@@ -25,7 +25,7 @@ const Page = async () => {
       <SectionHeading
         title="Reports"
         lineColor="bg-green-800"
-        subtitle="Track complaint volume, approvals, technician handling, SLA performance, and print complaint reports."
+        subtitle="Review complaints, check SLA results, and print a report for any complaint."
         subtitleColor="text-gray-600"
         textColor="text-green-800"
       />
@@ -37,7 +37,7 @@ const Page = async () => {
           </p>
         }
       >
-        <AuditLogs
+        <Reports
           complaints={complaints}
           members={members}
           settings={settings}

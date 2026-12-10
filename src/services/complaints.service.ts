@@ -196,16 +196,21 @@ export async function updateComplaintApproval(
 ): Promise<IComplaint | null> {
   await ConnectDbAsync();
 
+  const isRejected = input.approvalStatus === complaintApprovalStatus.rejected;
+
   const complaint = (await Complaint.findByIdAndUpdate(
     complaintId,
     {
       approvalStatus: input.approvalStatus,
       reviewedBy: input.reviewedBy,
       reviewedAt: new Date(),
-      rejectionReason:
-        input.approvalStatus === complaintApprovalStatus.rejected
-          ? input.rejectionReason?.trim() ?? ""
-          : ""
+      rejectionReason: isRejected ? input.rejectionReason?.trim() ?? "" : "",
+      ...(isRejected
+        ? {
+            complaintStatus: complaintStatus.closed,
+            completionTime: new Date()
+          }
+        : {})
     },
     { new: true }
   ).lean()) as LeanComplaint | null;
