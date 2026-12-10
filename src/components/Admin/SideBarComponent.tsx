@@ -2,7 +2,7 @@
 
 import { images } from "@/app/Images";
 import { cn } from "@/lib/utils";
-import { ClipboardList, FileText, LayoutDashboard, Menu, Settings, Users, X } from "lucide-react";
+import { ClipboardList, FileText, LayoutDashboard, Menu, Settings, UserRound, Users, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -46,6 +46,9 @@ const SideBarComponent = () => {
       <Link href="/user-dashboard" className={linkClassFor("/user-dashboard")}>
         <FileText size={20} className="text-green-800" /> My assigned complaints
       </Link>
+      <Link href="/user-dashboard/profile" className={linkClassFor("/user-dashboard/profile")}>
+        <UserRound size={20} className="text-green-800" /> My profile
+      </Link>
     </nav>
   ) : (
     <nav>
@@ -79,6 +82,9 @@ const SideBarComponent = () => {
 
       <Link href="/dashboard/settings" className={linkClassFor("/dashboard/settings")}>
         <Settings size={20} className="text-green-800" /> Settings
+      </Link>
+      <Link href="/dashboard/profile" className={linkClassFor("/dashboard/profile")}>
+        <UserRound size={20} className="text-green-800" /> My profile
       </Link>
     </nav>
   );

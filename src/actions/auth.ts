@@ -18,6 +18,7 @@ import {
   changePasswordSchema,
   employeeSchema,
   firstValidationError,
+  profileUpdateSchema,
   signInSchema
 } from "@/lib/validation";
 import Complaint from "@/models/complaint.model";
@@ -572,6 +573,73 @@ export async function updateUserActiveAction(
     return {
       success: false as const,
       message: "Unable to update the user."
+    };
+  }
+}
+
+export async function updateMyProfileAction(input: {
+  name: string;
+  phone?: string;
+  designation?: string;
+  department?: string;
+}) {
+  const session = await getSessionUser();
+
+  if (!session) {
+    return { success: false as const, message: "Please sign in to continue." };
+  }
+
+  const parsed = profileUpdateSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return { success: false as const, message: firstValidationError(parsed.error) };
+  }
+
+  try {
+    await ConnectDbAsync();
+
+    const user = await User.findById(session.id);
+
+    if (!user) {
+      return { success: false as const, message: "Account not found." };
+    }
+
+    user.name = parsed.data.name;
+    user.phone = parsed.data.phone?.trim() ?? "";
+    user.designation = parsed.data.designation?.trim() ?? "";
+    user.department = parsed.data.department?.trim() ?? "";
+
+    await user.save({ validateBeforeSave: false });
+
+    const { accessToken, refreshToken } = createTokens({
+      id: user._id.toString(),
+      role: user.role,
+      mustChangePassword: Boolean(user.mustChangePassword),
+      name: user.name,
+      email: user.email,
+      designation: user.designation,
+      department: user.department
+    });
+
+    user.refreshToken = refreshToken;
+    await user.save({ validateBeforeSave: false });
+
+    await setSessionCookies(accessToken, refreshToken);
+
+    revalidatePath("/dashboard/profile");
+    revalidatePath("/user-dashboard/profile");
+    revalidatePath("/dashboard", "layout");
+    revalidatePath("/user-dashboard", "layout");
+
+    return {
+      success: true as const,
+      message: "Profile updated successfully.",
+      user: serializeLoggedInUser(user as unknown as LeanLoggedInUser)
+    };
+  } catch {
+    return {
+      success: false as const,
+      message: "Unable to update profile right now."
     };
   }
 }

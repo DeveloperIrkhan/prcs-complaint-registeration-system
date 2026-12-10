@@ -52,6 +52,17 @@ export const employeeSchema = z.object({
   role: z.nativeEnum(userRole, { error: "Select a valid role." })
 });
 
+export const profileUpdateSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Enter your full name.")
+    .max(80, "Name is too long."),
+  phone: z.string().trim().max(30, "Phone number is too long.").optional().or(z.literal("")),
+  designation: z.string().trim().max(80, "Designation is too long.").optional().or(z.literal("")),
+  department: z.string().trim().max(80, "Department is too long.").optional().or(z.literal(""))
+});
+
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, "Enter your current password."),
