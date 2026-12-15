@@ -35,7 +35,7 @@ export default function ReportModal({
         <div className="flex items-start justify-between gap-4 border-b border-gray-200 bg-green-900 px-5 py-4 text-white">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/Logo.png" alt="IHRA Logo" className="h-11 w-11 rounded bg-white/10 object-contain p-1" />
+            <img src="/assets/logo.png" alt="IHRA Logo" className="h-11 w-11 rounded bg-white/10 object-contain p-1" />
             <div>
               <p className="text-[11px] uppercase tracking-[0.18em] text-green-100/80">IHRA IT Support Management System</p>
               <h3 className="text-lg font-semibold">Complaint report</h3>

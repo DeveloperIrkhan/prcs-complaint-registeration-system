@@ -40,20 +40,36 @@ function createTransporter(kind: "default" | "complaint" = "default") {
   const complaintUser = process.env.COMPLAINT_EMAIL_USER?.trim();
   const useComplaintAccount = kind === "complaint" && Boolean(complaintUser);
 
+  const host = process.env.SMTP_HOST?.trim() || "email.ihra.gov.pk";
+  const port = Number(process.env.SMTP_PORT?.trim() || "587");
+  const secure =
+    process.env.SMTP_SECURE?.trim().toLowerCase() === "true" || port === 465;
+  const rejectUnauthorized =
+    process.env.SMTP_TLS_REJECT_UNAUTHORIZED?.trim().toLowerCase() !== "false";
+
   return nodemailer.createTransport({
-    service: "gmail",
+    host,
+    port,
+    secure,
     auth: {
-      user: useComplaintAccount ? complaintUser : process.env.EMAIL_USER,
+      user: (useComplaintAccount ? complaintUser : process.env.EMAIL_USER)?.trim(),
       pass:
-        (useComplaintAccount
+        ((useComplaintAccount
           ? process.env.COMPLAINT_EMAIL_PASS?.trim()
-          : undefined) || process.env.PASS_USER
+          : undefined) || process.env.PASS_USER)?.trim()
+    },
+    tls: {
+      rejectUnauthorized
     }
   });
 }
 
 function getAppUrl() {
-  return (process.env.NEXT_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+  return (process.env.NEXT_APP_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+}
+
+function getDefaultSenderAddress() {
+  return process.env.EMAIL_USER?.trim() || "mongo.db@ihra.gov.pk";
 }
 
 function getComplaintSenderAddress(fromEmail?: string) {
@@ -61,7 +77,7 @@ function getComplaintSenderAddress(fromEmail?: string) {
     fromEmail?.trim() ||
     process.env.COMPLAINT_EMAIL_FROM?.trim() ||
     process.env.COMPLAINT_EMAIL_USER?.trim() ||
-    "mongo.db@ihra.gov.pk"
+    getDefaultSenderAddress()
   );
 }
 
@@ -148,7 +164,7 @@ export async function sendPasswordResetEmail({
   `;
 
   await createTransporter().sendMail({
-    from: `"IHRA Support" <${process.env.EMAIL_USER}>`,
+    from: `"IHRA Support" <${getDefaultSenderAddress()}>`,
     to,
     subject: "Your IHRA IT Support Management System password has been reset",
     html
@@ -203,7 +219,7 @@ export async function sendEmployeeWelcomeEmail({
   `;
 
   await createTransporter().sendMail({
-    from: `"IHRA Support" <${process.env.EMAIL_USER}>`,
+    from: `"IHRA Support" <${getDefaultSenderAddress()}>`,
     to,
     subject: "Your IHRA IT Support Management System account",
     html

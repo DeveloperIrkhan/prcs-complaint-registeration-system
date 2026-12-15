@@ -139,7 +139,7 @@ export function printComplaintReport(args: {
   const approval = complaint.approvalStatus ?? "pending";
   const steps = buildSteps(complaint, technicianName);
   const messages = conversation?.complaintMessage ?? [];
-  const logoUrl = `${window.location.origin}/assets/Logo.png`;
+  const logoUrl = `${window.location.origin}/assets/logo.png`;
   const generatedAt = new Date().toLocaleString();
 
   const stepsHtml = steps
@@ -239,7 +239,20 @@ export function printComplaintReport(args: {
     <div>IHRA IT Support Management System — Confidential</div>
     <div>Reports module</div>
   </div>
-  <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };</script>
+  <script>
+    (function () {
+      function doPrint() { setTimeout(function () { window.focus(); window.print(); }, 150); }
+      var logo = document.querySelector('img.logo');
+      if (logo && !logo.complete) {
+        logo.addEventListener('load', doPrint, { once: true });
+        logo.addEventListener('error', doPrint, { once: true });
+        setTimeout(doPrint, 1500);
+      } else {
+        window.addEventListener('load', doPrint, { once: true });
+        setTimeout(doPrint, 800);
+      }
+    })();
+  </script>
 </body>
 </html>`;
 

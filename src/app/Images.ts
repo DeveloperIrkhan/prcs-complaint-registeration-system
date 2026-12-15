@@ -2,7 +2,7 @@ export const images = {
   auth: "/assets/auth.png",
   login: "/assets/login.png",
   icon: "/assets/Icon.png",
-  Logo: "/assets/Logo.png",
+  Logo: "/assets/logo.png",
   customerPng: "/assets/customerCarePNG.jpg",
   registeringComplaint: "/assets/complaintregisterpng.png",
   trackingComplaint: "/assets/TrackingComplaint.png",

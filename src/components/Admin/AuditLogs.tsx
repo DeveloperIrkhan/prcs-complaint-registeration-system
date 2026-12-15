@@ -295,7 +295,7 @@ const AuditLogs = ({ complaints, members, settings = DEFAULT_APP_SETTINGS, conve
     const conversation = conversations[complaint._id];
     const messages = conversation?.complaintMessage ?? [];
     const steps = buildSteps(complaint, technician);
-    const logoUrl = `${window.location.origin}/assets/Logo.png`;
+    const logoUrl = `${window.location.origin}/assets/logo.png`;
     const generatedAt = new Date().toLocaleString();
 
     const commentsHtml = messages.length
@@ -415,9 +415,18 @@ const AuditLogs = ({ complaints, members, settings = DEFAULT_APP_SETTINGS, conve
   </div>
 
   <script>
-    window.onload = function () {
-      setTimeout(function () { window.print(); }, 250);
-    };
+    (function () {
+      function doPrint() { setTimeout(function () { window.focus(); window.print(); }, 150); }
+      var logo = document.querySelector('img.logo');
+      if (logo && !logo.complete) {
+        logo.addEventListener('load', doPrint, { once: true });
+        logo.addEventListener('error', doPrint, { once: true });
+        setTimeout(doPrint, 1500);
+      } else {
+        window.addEventListener('load', doPrint, { once: true });
+        setTimeout(doPrint, 800);
+      }
+    })();
   </script>
 </body>
 </html>`;
@@ -647,7 +656,7 @@ const AuditLogs = ({ complaints, members, settings = DEFAULT_APP_SETTINGS, conve
               <div className="flex items-start justify-between gap-4 border-b border-gray-200 bg-green-900 px-5 py-4 text-white">
                 <div className="flex items-center gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/assets/Logo.png" alt="IHRA Logo" className="h-12 w-12 rounded bg-white/10 object-contain p-1" />
+                  <img src="/assets/logo.png" alt="IHRA Logo" className="h-12 w-12 rounded bg-white/10 object-contain p-1" />
                   <div>
                     <p className="text-xs uppercase tracking-[0.18em] text-green-100/80">IHRA IT Support Management System</p>
                     <h3 className="text-lg font-semibold">Complaint Report</h3>
